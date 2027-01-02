@@ -1,0 +1,271 @@
+# Which end-to-end test covers each README feature and hand-listed function, for each model. Written before any fault result was seen.
+# Strict: an item has tests here only if every part its name lists is covered by a real browser; otherwise the missing part is
+# under not_covered, and the item counts as a gap. vEcoli has none for any item: no test opens it in a browser. An item is not_supported only where the model cannot have it.
+not_supported:
+  viva-mgen:
+    ledger: records v2ecoli only
+    ledger_vecoli: records vEcoli only
+  v2ecoli:
+    ledger_mgen: records viva-mgen only
+    ledger_vecoli: records vEcoli only
+  vEcoli:
+    ledger: records v2ecoli only
+    ledger_mgen: records viva-mgen only
+tests:
+  Browse the model:
+    viva-mgen:
+    - tests.test_browser_walk::test_the_front_page_shows_the_models_cards_and_each_opens
+    - tests.test_browser_walk::test_the_first_row_of_each_table_opens_its_page
+    - tests.test_browser_walk::test_search_finds_an_entry_by_its_name_and_opens_it
+    v2ecoli:
+    - the category cards
+    - search shows results
+    - a molecule's page opens
+    - the proteins table
+  Inspect a simulation:
+    viva-mgen:
+    - tests.test_browser_walk::test_a_recorded_run_opens_and_no_data_check_fails
+    - tests.test_browser_walk::test_with_the_run_every_card_opens
+    - tests.test_browser_walk::test_a_recorded_molecule_shows_its_run_chart
+    v2ecoli:
+    - the run bar names the run
+    - its run chart draws
+    - the whole cell
+  Play a run:
+    viva-mgen:
+    - tests.test_browser_walk::test_the_cell_player_plays_the_recorded_run
+    v2ecoli: []
+    not_covered:
+      v2ecoli: 'playing: only the page''s width on a phone is checked'
+  See the genome:
+    viva-mgen:
+    - tests.test_browser_walk::test_the_genome_page_puts_every_gene_where_the_models_table_does
+    - tests.test_browser_walk::test_the_genome_pages_box_finds_anything_with_a_place_on_the_genome
+    v2ecoli: []
+    not_covered:
+      v2ecoli: 'places and search: only the page''s width on a phone is checked'
+  Metabolism:
+    viva-mgen:
+    - tests.test_browser_walk::test_the_metabolic_network_shows_the_runs_fluxes
+    v2ecoli: []
+    not_covered:
+      v2ecoli: the Metabolism page and the network
+  Compare variants:
+    viva-mgen:
+    - tests.test_browser_walk::test_a_comparisons_results_fill_a_window_of_any_width
+    - tests.test_browser_walk::test_a_molecules_contributions_add_up_in_compare_variants_and_in_compare_with
+    v2ecoli: []
+    not_covered:
+      v2ecoli: comparing variants (only a lineage drawn beside another is checked)
+  Find where a difference comes from:
+    viva-mgen:
+    - tests.test_browser_walk::test_a_molecules_contributions_add_up_in_compare_variants_and_in_compare_with
+    - tests.test_browser_walk::test_a_process_opens_to_the_level_below_and_closes
+    v2ecoli: []
+    not_covered:
+      v2ecoli: contributions
+  Compare two models:
+    viva-mgen: []
+    v2ecoli: []
+    not_covered:
+      viva-mgen: 'in a browser: the two models are compared only through the server''s answers'
+      v2ecoli: the same
+  Verify a simulation:
+    viva-mgen:
+    - tests.test_browser_walk::test_a_recorded_run_opens_and_no_data_check_fails
+    v2ecoli:
+    - the run's data checks pass
+  Ask:
+    viva-mgen:
+    - tests.test_browser_walk::test_the_chat_reads_a_difference_split_by_process_and_its_buttons_open_it
+    - tests.test_browser_walk::test_the_chat_reads_a_parameter_and_its_buttons_open_its_page_and_where_it_is_used
+    v2ecoli:
+    - a cited 'what changed it' opens that panel, in view
+    - 'MCP: the new tools are listed, and plot answers'
+  'Page of each kind of item: gene, RNA, protein, complex, metabolite, transcription unit, process, reaction, parameter':
+    viva-mgen:
+    - tests.test_browser_walk::test_the_first_row_of_each_table_opens_its_page
+    v2ecoli: []
+    not_covered:
+      v2ecoli: a gene's, a metabolite's and a parameter's page
+  Search by name, gene, identifier and genome position:
+    viva-mgen: []
+    v2ecoli: []
+    not_covered:
+      viva-mgen: search by identifier
+      v2ecoli: search by gene, identifier and position
+  Every list and its subcategories, with sorting, filters and paging:
+    viva-mgen: []
+    v2ecoli: []
+    not_covered:
+      viva-mgen: every subcategory, filter and further page
+      v2ecoli: sorting, filters and paging
+  Every kind of chart:
+    viva-mgen: []
+    v2ecoli: []
+    not_covered:
+      viva-mgen: a list of the kinds of chart, each drawn and checked
+      v2ecoli: the same
+  Units and what is counted, including switching between per cell and per volume:
+    viva-mgen: []
+    v2ecoli: []
+    not_covered:
+      viva-mgen: switching between per cell and per volume on the page
+      v2ecoli: the same
+  Links from a value to its source file, paper or database:
+    viva-mgen: []
+    v2ecoli: []
+    not_covered:
+      viva-mgen: opening a value's source from the page
+      v2ecoli: the same
+  'Cell player: play, step and jump to a time; chromosome, schematic and slice views':
+    viva-mgen: []
+    v2ecoli: []
+    not_covered:
+      viva-mgen: 'the slice view: this model declares none'
+      v2ecoli: playing, and all three views
+  'Cell player: every process card':
+    viva-mgen: []
+    v2ecoli: []
+    not_covered:
+      viva-mgen: each process card opened and its numbers checked
+      v2ecoli: the same
+  'Cell player: following a process or molecules, one or several side by side':
+    viva-mgen:
+    - tests.test_browser_walk::test_one_box_follows_a_process_or_molecules_and_each_replaces_the_other
+    - tests.test_browser_walk::test_the_cell_player_follows_a_recorded_protein_or_complex
+    - tests.test_browser_walk::test_the_cell_player_follows_several_side_by_side
+    v2ecoli: []
+    not_covered:
+      v2ecoli: following
+  'Genome: ring, rows and close-up; colours by kind, abundance and difference':
+    viva-mgen:
+    - tests.test_browser_walk::test_the_genome_page_puts_every_gene_where_the_models_table_does
+    - tests.test_browser_walk::test_the_genome_page_colours_genes_by_mrna_and_by_the_difference_between_two_runs
+    - tests.test_browser_walk::test_the_whole_genome_and_the_close_up_share_their_width_by_a_handle
+    v2ecoli: []
+    not_covered:
+      v2ecoli: the close-up and the colours
+  'Metabolism: Escher maps, the full network, playback':
+    viva-mgen: []
+    v2ecoli: []
+    not_covered:
+      viva-mgen: Escher maps and playback
+      v2ecoli: all three
+  Lineages across generations and seeds:
+    viva-mgen: []
+    v2ecoli:
+    - a lineage's page
+    - 'Multigeneration: the whole cell across generations'
+    - 'Multiseed: the seeds and their table'
+    not_covered:
+      viva-mgen: lineages
+  'Comparing variants: choosing replicates, table, volcano, heatmap, replicate plot, methods, saving, editing and deleting':
+    viva-mgen: []
+    v2ecoli: []
+    not_covered:
+      viva-mgen: volcano, heatmap, methods, saving, editing and deleting
+      v2ecoli: all
+  'Contributions: by process, then the steps behind each process':
+    viva-mgen:
+    - tests.test_browser_walk::test_a_molecules_contributions_add_up_in_compare_variants_and_in_compare_with
+    - tests.test_browser_walk::test_a_process_opens_to_the_level_below_and_closes
+    - tests.test_browser_walk::test_each_answer_the_level_below_a_process_can_give_is_drawn
+    v2ecoli: []
+    not_covered:
+      v2ecoli: all
+  'Comparing two models or branches: matching and what differs':
+    viva-mgen: []
+    v2ecoli: []
+    not_covered:
+      viva-mgen: 'in a browser: matching and what differs'
+      v2ecoli: the same
+  'Recording a run: every choice offered, progress, cancelling':
+    viva-mgen: []
+    v2ecoli: []
+    not_covered:
+      viva-mgen: 'starting one from the page: the choices, progress and cancelling'
+      v2ecoli: the same
+  'Replay: plan, run, queue, compare with the original, delete':
+    viva-mgen: []
+    v2ecoli: []
+    not_covered:
+      viva-mgen: all
+      v2ecoli: running one to its end, comparing with the original, deleting
+  Data checks on a run:
+    viva-mgen:
+    - tests.test_browser_walk::test_a_recorded_run_opens_and_no_data_check_fails
+    v2ecoli:
+    - the run's data checks pass
+  'Chat: answers, citations, checked numbers, buttons that open a page, choice of model, no model available':
+    viva-mgen: []
+    v2ecoli: []
+    not_covered:
+      viva-mgen: a real answer from an AI model (the tests stand in for it)
+      v2ecoli: the choice of model, and no model available
+  Chat tools for other assistants (MCP) and through the workbench:
+    viva-mgen: []
+    v2ecoli: []
+    not_covered:
+      viva-mgen: through the workbench
+      v2ecoli: through the workbench
+  'Downloads: CSV, SVG and PNG':
+    viva-mgen: []
+    v2ecoli: []
+    not_covered:
+      viva-mgen: all
+      v2ecoli: SVG
+  Copy buttons, and links that reopen the same view:
+    viva-mgen: []
+    v2ecoli: []
+    not_covered:
+      viva-mgen: copy buttons
+      v2ecoli: the same
+  Back, forward, reload, and leaving a page before it has loaded:
+    viva-mgen: []
+    v2ecoli: []
+    not_covered:
+      viva-mgen: forward
+      v2ecoli: all
+  Remembered choices (open run, layout, panel widths):
+    viva-mgen: []
+    v2ecoli: []
+    not_covered:
+      viva-mgen: the open run and the panel widths
+      v2ecoli: the open run and the layout
+  Light and dark mode, zooming and resizing:
+    viva-mgen: []
+    v2ecoli: []
+    not_covered:
+      viva-mgen: dark mode on each page
+      v2ecoli: dark mode, zooming
+  Keyboard use:
+    viva-mgen: []
+    v2ecoli: []
+    not_covered:
+      viva-mgen: more than sorting a column
+      v2ecoli: all
+  'Messages: loading, missing data, unavailable page, error':
+    viva-mgen: []
+    v2ecoli: []
+    not_covered:
+      viva-mgen: each kind of message
+      v2ecoli: the same
+  Opening as a viewer in the workbench, and a workspace's study runs:
+    viva-mgen: []
+    v2ecoli: []
+    not_covered:
+      viva-mgen: in a running workbench
+      v2ecoli: the same
+  'Online demo: saving it and every page in it':
+    viva-mgen: []
+    v2ecoli: []
+    not_covered:
+      viva-mgen: opening a saved demo in a browser
+      v2ecoli: the same
+  'Builders: views built for each model and rebuilt when the model changes':
+    viva-mgen: []
+    v2ecoli: []
+    not_covered:
+      viva-mgen: rebuilding when the model changes
+      v2ecoli: the same

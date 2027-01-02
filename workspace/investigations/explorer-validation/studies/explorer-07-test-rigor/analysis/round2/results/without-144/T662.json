@@ -1,0 +1,14 @@
+{
+ "id": "T662",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 321,
+ "failed": [
+  "tests.test_browser_recorded::test_a_molecule_page_shows_what_the_run_recorded_about_it"
+ ],
+ "seconds": 19.5,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

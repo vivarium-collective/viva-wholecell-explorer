@@ -1,0 +1,14 @@
+{
+ "id": "S12",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 373,
+ "failed": [
+  "tests.test_browser_run_lookup::test_concentration_units_follow_the_code_not_the_name"
+ ],
+ "seconds": 17.7,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

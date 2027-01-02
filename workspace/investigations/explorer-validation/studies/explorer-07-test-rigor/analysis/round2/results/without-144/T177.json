@@ -1,0 +1,14 @@
+{
+ "id": "T177",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 458,
+ "failed": [
+  "tests.test_comparison_plots::test_the_heatmap_holds_the_called_molecules_as_log2_fold_changes_against_the_reference"
+ ],
+ "seconds": 22.2,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

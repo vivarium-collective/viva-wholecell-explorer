@@ -1,0 +1,14 @@
+{
+ "id": "T366",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 759,
+ "failed": [
+  "tests.test_player::test_a_processs_events_are_read_at_each_of_the_players_ticks_and_unrecorded_ones_said"
+ ],
+ "seconds": 26.4,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

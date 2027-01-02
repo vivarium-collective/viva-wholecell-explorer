@@ -1,0 +1,14 @@
+{
+ "id": "T091",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 666,
+ "failed": [
+  "tests.test_missing_values::test_the_parameters_page_counts_and_lists_only_the_values_a_model_gives"
+ ],
+ "seconds": 24.4,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

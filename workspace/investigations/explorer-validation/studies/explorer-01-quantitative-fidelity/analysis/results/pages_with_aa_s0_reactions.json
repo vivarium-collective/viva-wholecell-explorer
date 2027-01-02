@@ -1,0 +1,1071 @@
+{
+"run": "with_aa_s0",
+"model": "v2ecoli",
+"part": "reactions",
+"stopped": null,
+"values": [
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "CARBPSYN-RXN, 717 s",
+"shown": "708",
+"server": 708.2976964550725,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 708 reactions/s t = 11.9 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "CARBPSYN-RXN",
+"shown": "671",
+"server": 671.3992810324679,
+"right": true,
+"unit": "reactions/s",
+"basis": "671 reactions/s mean rate 848k Σ |rate| over time steps 100% of t"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "CARBPSYN-RXN",
+"shown": "953",
+"server": 953.1174335604194,
+"right": true,
+"unit": "reactions/s",
+"basis": "953 reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "CARBPSYN-RXN",
+"shown": "848k",
+"server": 847977.2919440069,
+"right": true,
+"unit": "reactions",
+"basis": "848k Σ |rate| over time steps 100% of time steps with"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "CARBPSYN-RXN",
+"shown": "100%",
+"server": 0.9992082343626286,
+"right": true,
+"unit": "of time steps",
+"basis": "100% of time steps with |rate| > 0.5 reactions/s 953 reactions/"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "CHORPYRLY-RXN, 457 s",
+"shown": "134",
+"server": 134.33177847471674,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 134 reactions/s t = 7.6 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "CHORPYRLY-RXN",
+"shown": "169",
+"server": 168.65457984580598,
+"right": true,
+"unit": "reactions/s",
+"basis": "169 reactions/s mean rate 213k Σ |rate| over time steps 100% of t"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "CHORPYRLY-RXN",
+"shown": "13.5k",
+"server": 13512.724055192812,
+"right": true,
+"unit": "reactions/s",
+"basis": "13.5k reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "CHORPYRLY-RXN",
+"shown": "213k",
+"server": 213010.73434525297,
+"right": true,
+"unit": "reactions",
+"basis": "213k Σ |rate| over time steps 100% of time steps with"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "CHORPYRLY-RXN",
+"shown": "100%",
+"server": 0.9992082343626286,
+"right": true,
+"unit": "of time steps",
+"basis": "100% of time steps with |rate| > 0.5 reactions/s 13.5k reaction"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "ENOYL-ACP-REDUCT-NADH-RXN-Butanoyl-ACPs/NAD//POLYMER-INST-TRANS-D2-ENOYL-ACP-C0-H0/NADH/PROTON.69., 78 s",
+"shown": "79.6k",
+"server": 79605.87530360378,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 79.6k reactions/s t = 78 s"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "ENOYL-ACP-REDUCT-NADH-RXN-Butanoyl-ACPs/NAD//POLYMER-INST-TRANS-D2-ENOYL-ACP-C0-H0/NADH/PROTON.69.",
+"shown": "70.5k",
+"server": 70538.3596232628,
+"right": true,
+"unit": "reactions/s",
+"basis": "70.5k reactions/s mean rate 89M Σ |rate| over time steps 47% of tim"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "ENOYL-ACP-REDUCT-NADH-RXN-Butanoyl-ACPs/NAD//POLYMER-INST-TRANS-D2-ENOYL-ACP-C0-H0/NADH/PROTON.69.",
+"shown": "18M",
+"server": 18195795.33975584,
+"right": true,
+"unit": "reactions/s",
+"basis": "18M reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "ENOYL-ACP-REDUCT-NADH-RXN-Butanoyl-ACPs/NAD//POLYMER-INST-TRANS-D2-ENOYL-ACP-C0-H0/NADH/PROTON.69.",
+"shown": "89M",
+"server": 89089948.20418093,
+"right": true,
+"unit": "reactions",
+"basis": "89M Σ |rate| over time steps 47% of time steps with "
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "ENOYL-ACP-REDUCT-NADH-RXN-Butanoyl-ACPs/NAD//POLYMER-INST-TRANS-D2-ENOYL-ACP-C0-H0/NADH/PROTON.69.",
+"shown": "47%",
+"server": 0.47110055423594616,
+"right": true,
+"unit": "of time steps",
+"basis": "47% of time steps with |rate| > 0.5 reactions/s 18M reactions/"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "DHBAMPLIG-RXN, 185 s",
+"shown": "266",
+"server": 266.0078272822615,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 266 reactions/s t = 3.1 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "DHBAMPLIG-RXN",
+"shown": "302",
+"server": 302.227554425504,
+"right": true,
+"unit": "reactions/s",
+"basis": "302 reactions/s mean rate 382k Σ |rate| over time steps 100% of t"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "DHBAMPLIG-RXN",
+"shown": "10.2k",
+"server": 10243.9541281629,
+"right": true,
+"unit": "reactions/s",
+"basis": "10.2k reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "DHBAMPLIG-RXN",
+"shown": "382k",
+"server": 381713.40123941156,
+"right": true,
+"unit": "reactions",
+"basis": "382k Σ |rate| over time steps 100% of time steps with"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "DHBAMPLIG-RXN",
+"shown": "100%",
+"server": 0.9992082343626286,
+"right": true,
+"unit": "of time steps",
+"basis": "100% of time steps with |rate| > 0.5 reactions/s 10.2k reaction"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "3-HYDROXYDECANOYL-ACP-DEHYDR-RXN-POLYMER-INST-OH-ACYL-ACP-C12-H24//2-Hexadecenoyl-ACPs/WATER.60., 536 s",
+"shown": "115k",
+"server": 114976.77706561095,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 115k reactions/s t = 8.9 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "3-HYDROXYDECANOYL-ACP-DEHYDR-RXN-POLYMER-INST-OH-ACYL-ACP-C12-H24//2-Hexadecenoyl-ACPs/WATER.60.",
+"shown": "123k",
+"server": 123021.29635182668,
+"right": true,
+"unit": "reactions/s",
+"basis": "123k reactions/s mean rate 155M Σ |rate| over time steps 100% of t"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "3-HYDROXYDECANOYL-ACP-DEHYDR-RXN-POLYMER-INST-OH-ACYL-ACP-C12-H24//2-Hexadecenoyl-ACPs/WATER.60.",
+"shown": "15M",
+"server": 15286568.655284595,
+"right": true,
+"unit": "reactions/s",
+"basis": "15M reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "3-HYDROXYDECANOYL-ACP-DEHYDR-RXN-POLYMER-INST-OH-ACYL-ACP-C12-H24//2-Hexadecenoyl-ACPs/WATER.60.",
+"shown": "155M",
+"server": 155375897.2923571,
+"right": true,
+"unit": "reactions",
+"basis": "155M Σ |rate| over time steps 100% of time steps with"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "3-HYDROXYDECANOYL-ACP-DEHYDR-RXN-POLYMER-INST-OH-ACYL-ACP-C12-H24//2-Hexadecenoyl-ACPs/WATER.60.",
+"shown": "100%",
+"server": 0.9992082343626286,
+"right": true,
+"unit": "of time steps",
+"basis": "100% of time steps with |rate| > 0.5 reactions/s 15M reactions/"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "ERYTHRON4PDEHYDROG-RXN, 430 s",
+"shown": "83",
+"server": 82.69365220470263,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 83 reactions/s t = 7.2 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "ERYTHRON4PDEHYDROG-RXN",
+"shown": "88",
+"server": 88.33321970522451,
+"right": true,
+"unit": "reactions/s",
+"basis": "88 reactions/s mean rate 112k Σ |rate| over time steps 100% of t"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "ERYTHRON4PDEHYDROG-RXN",
+"shown": "867",
+"server": 867.1957867207252,
+"right": true,
+"unit": "reactions/s",
+"basis": "867 reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "ERYTHRON4PDEHYDROG-RXN",
+"shown": "112k",
+"server": 111564.85648769856,
+"right": true,
+"unit": "reactions",
+"basis": "112k Σ |rate| over time steps 100% of time steps with"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "ERYTHRON4PDEHYDROG-RXN",
+"shown": "100%",
+"server": 0.9992082343626286,
+"right": true,
+"unit": "of time steps",
+"basis": "100% of time steps with |rate| > 0.5 reactions/s 867 reactions/"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "2.7.1.121-RXN, 940 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 0 reactions/s t = 15.7 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "2.7.1.121-RXN",
+"shown": "11.9k",
+"server": 11900.014064765566,
+"right": true,
+"unit": "reactions/s",
+"basis": "11.9k reactions/s mean rate 15M Σ |rate| over time steps 6% of time"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "2.7.1.121-RXN",
+"shown": "2.0M",
+"server": 2038442.9400817794,
+"right": true,
+"unit": "reactions/s",
+"basis": "2.0M reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "2.7.1.121-RXN",
+"shown": "15M",
+"server": 15029717.76379891,
+"right": true,
+"unit": "reactions",
+"basis": "15M Σ |rate| over time steps 6% of time steps with |"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "2.7.1.121-RXN",
+"shown": "6%",
+"server": 0.05779889152810768,
+"right": true,
+"unit": "of time steps",
+"basis": "6% of time steps with |rate| > 0.5 reactions/s 2.0M reactions"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "ACECOATRANS-RXN-PROPIONYL-COA/ACET//PROPIONATE/ACETYL-COA.42., 995 s",
+"shown": "712k",
+"server": 711972.2647896771,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 712k reactions/s t = 16.6 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "ACECOATRANS-RXN-PROPIONYL-COA/ACET//PROPIONATE/ACETYL-COA.42.",
+"shown": "507k",
+"server": 507420.5177516811,
+"right": true,
+"unit": "reactions/s",
+"basis": "507k reactions/s mean rate 641M Σ |rate| over time steps 100% of t"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "ACECOATRANS-RXN-PROPIONYL-COA/ACET//PROPIONATE/ACETYL-COA.42.",
+"shown": "3.4M",
+"server": 3357595.3959865356,
+"right": true,
+"unit": "reactions/s",
+"basis": "3.4M reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "ACECOATRANS-RXN-PROPIONYL-COA/ACET//PROPIONATE/ACETYL-COA.42.",
+"shown": "641M",
+"server": 640872113.9203732,
+"right": true,
+"unit": "reactions",
+"basis": "641M Σ |rate| over time steps 100% of time steps with"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "ACECOATRANS-RXN-PROPIONYL-COA/ACET//PROPIONATE/ACETYL-COA.42.",
+"shown": "100%",
+"server": 0.9992082343626286,
+"right": true,
+"unit": "of time steps",
+"basis": "100% of time steps with |rate| > 0.5 reactions/s 3.4M reactions"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "2.3.1.180-RXN, 885 s",
+"shown": "124k",
+"server": 123718.40693266886,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 124k reactions/s t = 14.8 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "2.3.1.180-RXN",
+"shown": "146k",
+"server": 146433.80165028194,
+"right": true,
+"unit": "reactions/s",
+"basis": "146k reactions/s mean rate 185M Σ |rate| over time steps 100% of t"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "2.3.1.180-RXN",
+"shown": "18M",
+"server": 18195795.33975584,
+"right": true,
+"unit": "reactions/s",
+"basis": "18M reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "2.3.1.180-RXN",
+"shown": "185M",
+"server": 184945891.4843061,
+"right": true,
+"unit": "reactions",
+"basis": "185M Σ |rate| over time steps 100% of time steps with"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "2.3.1.180-RXN",
+"shown": "100%",
+"server": 0.9992082343626286,
+"right": true,
+"unit": "of time steps",
+"basis": "100% of time steps with |rate| > 0.5 reactions/s 18M reactions/"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "FGAMSYN-RXN, 1002 s",
+"shown": "172k",
+"server": 171893.585467324,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 172k reactions/s t = 16.7 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "FGAMSYN-RXN",
+"shown": "152k",
+"server": 152323.85167119247,
+"right": true,
+"unit": "reactions/s",
+"basis": "152k reactions/s mean rate 192M Σ |rate| over time steps 100% of t"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "FGAMSYN-RXN",
+"shown": "773k",
+"server": 773102.5969739065,
+"right": true,
+"unit": "reactions/s",
+"basis": "773k reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "FGAMSYN-RXN",
+"shown": "192M",
+"server": 192385024.6607161,
+"right": true,
+"unit": "reactions",
+"basis": "192M Σ |rate| over time steps 100% of time steps with"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "FGAMSYN-RXN",
+"shown": "100%",
+"server": 0.9992082343626286,
+"right": true,
+"unit": "of time steps",
+"basis": "100% of time steps with |rate| > 0.5 reactions/s 773k reactions"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "F16BDEPHOS-RXN[CCO-CYTOSOL]-FRUCTOSE-16-DIPHOSPHATE/WATER//FRUCTOSE-6P/Pi.59., 1196 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 0 reactions/s t = 19.9 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "F16BDEPHOS-RXN[CCO-CYTOSOL]-FRUCTOSE-16-DIPHOSPHATE/WATER//FRUCTOSE-6P/Pi.59.",
+"shown": "41.4k",
+"server": 41420.03623410866,
+"right": true,
+"unit": "reactions/s",
+"basis": "41.4k reactions/s mean rate 52M Σ |rate| over time steps 1% of time"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "F16BDEPHOS-RXN[CCO-CYTOSOL]-FRUCTOSE-16-DIPHOSPHATE/WATER//FRUCTOSE-6P/Pi.59.",
+"shown": "45M",
+"server": 44912132.25868618,
+"right": true,
+"unit": "reactions/s",
+"basis": "45M reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "F16BDEPHOS-RXN[CCO-CYTOSOL]-FRUCTOSE-16-DIPHOSPHATE/WATER//FRUCTOSE-6P/Pi.59.",
+"shown": "52M",
+"server": 52313505.763679236,
+"right": true,
+"unit": "reactions",
+"basis": "52M Σ |rate| over time steps 1% of time steps with |"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "F16BDEPHOS-RXN[CCO-CYTOSOL]-FRUCTOSE-16-DIPHOSPHATE/WATER//FRUCTOSE-6P/Pi.59.",
+"shown": "1%",
+"server": 0.00791765637371338,
+"right": true,
+"unit": "of time steps",
+"basis": "1% of time steps with |rate| > 0.5 reactions/s 45M reactions/"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "4.2.1.59-RXN, 198 s",
+"shown": "107k",
+"server": 107485.93037464454,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 107k reactions/s t = 3.3 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "4.2.1.59-RXN",
+"shown": "146k",
+"server": 146383.03754383483,
+"right": true,
+"unit": "reactions/s",
+"basis": "146k reactions/s mean rate 185M Σ |rate| over time steps 100% of t"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "4.2.1.59-RXN",
+"shown": "18M",
+"server": 18195795.33975584,
+"right": true,
+"unit": "reactions/s",
+"basis": "18M reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "4.2.1.59-RXN",
+"shown": "185M",
+"server": 184881776.4178634,
+"right": true,
+"unit": "reactions",
+"basis": "185M Σ |rate| over time steps 100% of time steps with"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "4.2.1.59-RXN",
+"shown": "100%",
+"server": 0.9992082343626286,
+"right": true,
+"unit": "of time steps",
+"basis": "100% of time steps with |rate| > 0.5 reactions/s 18M reactions/"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "5.4.2.10-RXN, 108 s",
+"shown": "25.6k",
+"server": 25562.091468511026,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 25.6k reactions/s t = 108 s"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "5.4.2.10-RXN",
+"shown": "33.6k",
+"server": 33561.45442216903,
+"right": true,
+"unit": "reactions/s",
+"basis": "33.6k reactions/s mean rate (net forward) 42M Σ |rate| over time st"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "5.4.2.10-RXN",
+"shown": "3.5M",
+"server": 3451813.316925583,
+"right": true,
+"unit": "reactions/s",
+"basis": "3.5M reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "5.4.2.10-RXN",
+"shown": "42M",
+"server": 42388116.935199484,
+"right": true,
+"unit": "reactions",
+"basis": "42M Σ |rate| over time steps 100% of time steps with"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "5.4.2.10-RXN",
+"shown": "100%",
+"server": 0.9992082343626286,
+"right": true,
+"unit": "of time steps",
+"basis": "100% of time steps with |rate| > 0.5 reactions/s 3.5M reactions"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "ACETYL-COA-CARBOXYLTRANSFER-RXN, 357 s",
+"shown": "754k",
+"server": 754489.9312036425,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 754k reactions/s t = 6.0 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "ACETYL-COA-CARBOXYLTRANSFER-RXN",
+"shown": "997k",
+"server": 997322.3793520934,
+"right": true,
+"unit": "reactions/s",
+"basis": "997k reactions/s mean rate 1.3B Σ |rate| over time steps 100% of t"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "ACETYL-COA-CARBOXYLTRANSFER-RXN",
+"shown": "124M",
+"server": 123984228.63523315,
+"right": true,
+"unit": "reactions/s",
+"basis": "124M reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "ACETYL-COA-CARBOXYLTRANSFER-RXN",
+"shown": "1.3B",
+"server": 1259618165.121694,
+"right": true,
+"unit": "reactions",
+"basis": "1.3B Σ |rate| over time steps 100% of time steps with"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "ACETYL-COA-CARBOXYLTRANSFER-RXN",
+"shown": "100%",
+"server": 0.9992082343626286,
+"right": true,
+"unit": "of time steps",
+"basis": "100% of time steps with |rate| > 0.5 reactions/s 124M reactions"
+}
+],
+"charts": [
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ACARBPSYN-RXN",
+"title": "CARBPSYN-RXN",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05077310058591422,
+"axis_off": 0.002694234881630564,
+"axis_labels": [
+"0",
+"500",
+"1,000"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ACHORPYRLY-RXN",
+"title": "CHORPYRLY-RXN",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05095400360184499,
+"axis_off": 0.011436163909905872,
+"axis_labels": [
+"0",
+"5,000",
+"10k"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AENOYL-ACP-REDUCT-NADH-RXN-Butanoyl-ACPs%2FNAD%2F%2FPOLYMER-INST-TRANS-D2-ENOYL-ACP-C0-H0%2FNADH%2FPROTON.69.",
+"title": "ENOYL-ACP-REDUCT-NADH-RXN-Butanoyl-ACPs/NAD//POLYMER-INST-TRANS-D2-ENOYL-ACP-C0-H0/NADH/PROTON.69.",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05009490889500512,
+"axis_off": 0.00037036912951293743,
+"axis_labels": [
+"0",
+"5.0M",
+"10M",
+"15M"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ADHBAMPLIG-RXN",
+"title": "DHBAMPLIG-RXN",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050274209898219624,
+"axis_off": 0.014040200145018389,
+"axis_labels": [
+"0",
+"5,000",
+"10k"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A3-HYDROXYDECANOYL-ACP-DEHYDR-RXN-POLYMER-INST-OH-ACYL-ACP-C12-H24%2F%2F2-Hexadecenoyl-ACPs%2FWATER.60.",
+"title": "3-HYDROXYDECANOYL-ACP-DEHYDR-RXN-POLYMER-INST-OH-ACYL-ACP-C12-H24//2-Hexadecenoyl-ACPs/WATER.60.",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050707142647098635,
+"axis_off": 0.0010223548135854799,
+"axis_labels": [
+"0",
+"5.0M",
+"10M",
+"15M"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AERYTHRON4PDEHYDROG-RXN",
+"title": "ERYTHRON4PDEHYDROG-RXN",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.053245617145506685,
+"axis_off": 0.0182548051069773,
+"axis_labels": [
+"0",
+"250",
+"500",
+"750"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A2.7.1.121-RXN",
+"title": "2.7.1.121-RXN",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04992319083919483,
+"axis_off": 2.0372767579601714e-05,
+"axis_labels": [
+"0",
+"1.0M",
+"2.0M"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AACECOATRANS-RXN-PROPIONYL-COA%2FACET%2F%2FPROPIONATE%2FACETYL-COA.42.",
+"title": "ACECOATRANS-RXN-PROPIONYL-COA/ACET//PROPIONATE/ACETYL-COA.42.",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05335298822910772,
+"axis_off": 0.0042534076438016655,
+"axis_labels": [
+"0",
+"1.0M",
+"2.0M",
+"3.0M"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A2.3.1.180-RXN",
+"title": "2.3.1.180-RXN",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05074357549335673,
+"axis_off": 0.0010223294452202936,
+"axis_labels": [
+"0",
+"5.0M",
+"10M",
+"15M"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AFGAMSYN-RXN",
+"title": "FGAMSYN-RXN",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05098129704876442,
+"axis_off": 0.0013468391054800577,
+"axis_labels": [
+"0",
+"250k",
+"500k",
+"750k"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AF16BDEPHOS-RXN%5BCCO-CYTOSOL%5D-FRUCTOSE-16-DIPHOSPHATE%2FWATER%2F%2FFRUCTOSE-6P%2FPi.59.",
+"title": "F16BDEPHOS-RXN[CCO-CYTOSOL]-FRUCTOSE-16-DIPHOSPHATE/WATER//FRUCTOSE-6P/Pi.59.",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04992319083919483,
+"axis_off": 5.86514087501655e-05,
+"axis_labels": [
+"0",
+"20M",
+"40M"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A4.2.1.59-RXN",
+"title": "4.2.1.59-RXN",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05073140272182286,
+"axis_off": 0.001010110891968452,
+"axis_labels": [
+"0",
+"5.0M",
+"10M",
+"15M"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A5.4.2.10-RXN",
+"title": "5.4.2.10-RXN",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05002742726449583,
+"axis_off": 0.0005506594218331884,
+"axis_labels": [
+"0",
+"1.0M",
+"2.0M",
+"3.0M"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AACETYL-COA-CARBOXYLTRANSFER-RXN",
+"title": "ACETYL-COA-CARBOXYLTRANSFER-RXN",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05018092273158459,
+"axis_off": 0.0004684695541925521,
+"axis_labels": [
+"0",
+"50M",
+"100M"
+]
+}
+],
+"small": [],
+"nothing": [],
+"there": []
+}

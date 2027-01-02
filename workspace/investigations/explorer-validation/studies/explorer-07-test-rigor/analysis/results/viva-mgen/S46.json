@@ -1,0 +1,11 @@
+{
+ "id": "S46",
+ "stage": "viva-mgen",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "survived",
+ "how": null,
+ "ran": 120,
+ "failed": [],
+ "seconds": 347.9,
+ "github": true
+}

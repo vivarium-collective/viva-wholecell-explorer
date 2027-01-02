@@ -1,0 +1,14 @@
+{
+ "id": "T587",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 304,
+ "failed": [
+  "tests.test_browser_record::test_one_job_at_a_time_shared_with_replays"
+ ],
+ "seconds": 18.9,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

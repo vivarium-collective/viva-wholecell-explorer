@@ -1,0 +1,14 @@
+{
+ "id": "T550",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 356,
+ "failed": [
+  "tests.test_browser_replays::test_an_old_sweep_says_why_it_cant_be_replayed"
+ ],
+ "seconds": 17.5,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

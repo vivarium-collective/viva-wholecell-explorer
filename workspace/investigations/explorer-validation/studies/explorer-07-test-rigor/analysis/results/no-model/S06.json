@@ -1,0 +1,14 @@
+{
+ "id": "S06",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 821,
+ "failed": [
+  "tests.test_player::test_the_tick_a_cell_divided_in_has_the_recorded_count_where_it_is_the_ledgers_elsewhere[True]"
+ ],
+ "seconds": 24.2,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

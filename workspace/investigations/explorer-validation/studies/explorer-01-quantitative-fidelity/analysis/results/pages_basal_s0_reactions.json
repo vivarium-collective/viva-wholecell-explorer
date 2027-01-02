@@ -1,0 +1,1065 @@
+{
+"run": "basal_s0",
+"model": "v2ecoli",
+"part": "reactions",
+"stopped": null,
+"values": [
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "DALADEHYDROG-RXN-D-ALANINE/UBIQUINONE-8/WATER//AMMONIUM/PYRUVATE/CPD-9956.57., 991 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 0 reactions/s t = 16.5 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "DALADEHYDROG-RXN-D-ALANINE/UBIQUINONE-8/WATER//AMMONIUM/PYRUVATE/CPD-9956.57.",
+"shown": "2.2",
+"server": 2.186050338432054,
+"right": true,
+"unit": "reactions/s",
+"basis": "2.2 reactions/s mean rate 5,526 Σ |rate| over time steps 0% of ti"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "DALADEHYDROG-RXN-D-ALANINE/UBIQUINONE-8/WATER//AMMONIUM/PYRUVATE/CPD-9956.57.",
+"shown": "2,148",
+"server": 2147.7328337026097,
+"right": true,
+"unit": "reactions/s",
+"basis": "2,148 reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "DALADEHYDROG-RXN-D-ALANINE/UBIQUINONE-8/WATER//AMMONIUM/PYRUVATE/CPD-9956.57.",
+"shown": "5,526",
+"server": 5526.335255556233,
+"right": true,
+"unit": "reactions",
+"basis": "5,526 Σ |rate| over time steps 0% of time steps with |"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "DALADEHYDROG-RXN-D-ALANINE/UBIQUINONE-8/WATER//AMMONIUM/PYRUVATE/CPD-9956.57.",
+"shown": "0%",
+"server": 0.0011867088607594937,
+"right": true,
+"unit": "of time steps",
+"basis": "0% of time steps with |rate| > 0.5 reactions/s 2,148 reaction"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "1.5.1.20-RXN-CPD-1302/NADP//CPD-12996/NADPH/PROTON.38., 318 s",
+"shown": "-1,336",
+"server": -1336.0233008401347,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | -1,336 reactions/s t = 5.3 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "1.5.1.20-RXN-CPD-1302/NADP//CPD-12996/NADPH/PROTON.38.",
+"shown": "341",
+"server": 341.2387194128069,
+"right": true,
+"unit": "reactions/s",
+"basis": "341 reactions/s mean rate (net reverse) 863k Σ |rate| over time s"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "1.5.1.20-RXN-CPD-1302/NADP//CPD-12996/NADPH/PROTON.38.",
+"shown": "2,527",
+"server": 2526.7737509754606,
+"right": true,
+"unit": "reactions/s",
+"basis": "2,527 reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "1.5.1.20-RXN-CPD-1302/NADP//CPD-12996/NADPH/PROTON.38.",
+"shown": "863k",
+"server": 862651.4826755759,
+"right": true,
+"unit": "reactions",
+"basis": "863k Σ |rate| over time steps 19% of time steps with "
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "1.5.1.20-RXN-CPD-1302/NADP//CPD-12996/NADPH/PROTON.38.",
+"shown": "19%",
+"server": 0.19343354430379747,
+"right": true,
+"unit": "of time steps",
+"basis": "19% of time steps with |rate| > 0.5 reactions/s 2,527 reaction"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "3-OXOACYL-ACP-REDUCT-RXN-POLYMER-INST-OH-ACYL-ACP-C4-H8/NADP//3-Oxo-octanoyl-ACPs/NADPH/PROTON.70., 1261 s",
+"shown": "24.6k",
+"server": 24616.16618177949,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 24.6k reactions/s t = 21.0 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "3-OXOACYL-ACP-REDUCT-RXN-POLYMER-INST-OH-ACYL-ACP-C4-H8/NADP//3-Oxo-octanoyl-ACPs/NADPH/PROTON.70.",
+"shown": "19.9k",
+"server": 19929.199271618603,
+"right": true,
+"unit": "reactions/s",
+"basis": "19.9k reactions/s mean rate 50M Σ |rate| over time steps 80% of tim"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "3-OXOACYL-ACP-REDUCT-RXN-POLYMER-INST-OH-ACYL-ACP-C4-H8/NADP//3-Oxo-octanoyl-ACPs/NADPH/PROTON.70.",
+"shown": "43.9k",
+"server": 43872.2058241127,
+"right": true,
+"unit": "reactions/s",
+"basis": "43.9k reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "3-OXOACYL-ACP-REDUCT-RXN-POLYMER-INST-OH-ACYL-ACP-C4-H8/NADP//3-Oxo-octanoyl-ACPs/NADPH/PROTON.70.",
+"shown": "50M",
+"server": 50381015.75865183,
+"right": true,
+"unit": "reactions",
+"basis": "50M Σ |rate| over time steps 80% of time steps with "
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "3-OXOACYL-ACP-REDUCT-RXN-POLYMER-INST-OH-ACYL-ACP-C4-H8/NADP//3-Oxo-octanoyl-ACPs/NADPH/PROTON.70.",
+"shown": "80%",
+"server": 0.7962816455696202,
+"right": true,
+"unit": "of time steps",
+"basis": "80% of time steps with |rate| > 0.5 reactions/s 43.9k reaction"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "5.4.2.10-RXN-CPD-13469//GLUCOSAMINE-1P.26., 2086 s",
+"shown": "-211",
+"server": -210.9357155539157,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | -211 reactions/s t = 34.8 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "5.4.2.10-RXN-CPD-13469//GLUCOSAMINE-1P.26.",
+"shown": "194",
+"server": 194.13264511042212,
+"right": true,
+"unit": "reactions/s",
+"basis": "194 reactions/s mean rate (net reverse) 494k Σ |rate| over time s"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "5.4.2.10-RXN-CPD-13469//GLUCOSAMINE-1P.26.",
+"shown": "3,490",
+"server": 3489.592907677444,
+"right": true,
+"unit": "reactions/s",
+"basis": "3,490 reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "5.4.2.10-RXN-CPD-13469//GLUCOSAMINE-1P.26.",
+"shown": "494k",
+"server": 493825.28338119906,
+"right": true,
+"unit": "reactions",
+"basis": "494k Σ |rate| over time steps 80% of time steps with "
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "5.4.2.10-RXN-CPD-13469//GLUCOSAMINE-1P.26.",
+"shown": "80%",
+"server": 0.7982594936708861,
+"right": true,
+"unit": "of time steps",
+"basis": "80% of time steps with |rate| > 0.5 reactions/s 3,490 reaction"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "ASPARTATEKIN-RXN, 1642 s",
+"shown": "83.1k",
+"server": 83057.9246559337,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 83.1k reactions/s t = 27.4 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "ASPARTATEKIN-RXN",
+"shown": "112k",
+"server": 111839.95144251955,
+"right": true,
+"unit": "reactions/s",
+"basis": "112k reactions/s mean rate 283M Σ |rate| over time steps 100% of t"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "ASPARTATEKIN-RXN",
+"shown": "174k",
+"server": 174236.37679568143,
+"right": true,
+"unit": "reactions/s",
+"basis": "174k reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "ASPARTATEKIN-RXN",
+"shown": "283M",
+"server": 282731397.24668944,
+"right": true,
+"unit": "reactions",
+"basis": "283M Σ |rate| over time steps 100% of time steps with"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "ASPARTATEKIN-RXN",
+"shown": "100%",
+"server": 0.9996044303797469,
+"right": true,
+"unit": "of time steps",
+"basis": "100% of time steps with |rate| > 0.5 reactions/s 174k reactions"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "ASPARTATE-SEMIALDEHYDE-DEHYDROGENASE-RXN, 1418 s",
+"shown": "-145k",
+"server": -145416.60767307793,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | -145k reactions/s t = 23.6 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "ASPARTATE-SEMIALDEHYDE-DEHYDROGENASE-RXN",
+"shown": "155k",
+"server": 155142.76926598253,
+"right": true,
+"unit": "reactions/s",
+"basis": "155k reactions/s mean rate (net reverse) 392M Σ |rate| over time s"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "ASPARTATE-SEMIALDEHYDE-DEHYDROGENASE-RXN",
+"shown": "245k",
+"server": 245071.7359832277,
+"right": true,
+"unit": "reactions/s",
+"basis": "245k reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "ASPARTATE-SEMIALDEHYDE-DEHYDROGENASE-RXN",
+"shown": "392M",
+"server": 392200920.7044038,
+"right": true,
+"unit": "reactions",
+"basis": "392M Σ |rate| over time steps 100% of time steps with"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "ASPARTATE-SEMIALDEHYDE-DEHYDROGENASE-RXN",
+"shown": "100%",
+"server": 0.9996044303797469,
+"right": true,
+"unit": "of time steps",
+"basis": "100% of time steps with |rate| > 0.5 reactions/s 245k reactions"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "GDPREDUCT-RXN-DGDP/Oxidized-CcmH-Proteins/WATER//GDP/Reduced-CcmH-Proteins.61., 740 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 0 reactions/s t = 12.3 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "GDPREDUCT-RXN-DGDP/Oxidized-CcmH-Proteins/WATER//GDP/Reduced-CcmH-Proteins.61.",
+"shown": "127",
+"server": 127.02831584549186,
+"right": true,
+"unit": "reactions/s",
+"basis": "127 reactions/s mean rate 321k Σ |rate| over time steps 12% of ti"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "GDPREDUCT-RXN-DGDP/Oxidized-CcmH-Proteins/WATER//GDP/Reduced-CcmH-Proteins.61.",
+"shown": "2,478",
+"server": 2478.258089768579,
+"right": true,
+"unit": "reactions/s",
+"basis": "2,478 reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "GDPREDUCT-RXN-DGDP/Oxidized-CcmH-Proteins/WATER//GDP/Reduced-CcmH-Proteins.61.",
+"shown": "321k",
+"server": 321127.5824574034,
+"right": true,
+"unit": "reactions",
+"basis": "321k Σ |rate| over time steps 12% of time steps with "
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "GDPREDUCT-RXN-DGDP/Oxidized-CcmH-Proteins/WATER//GDP/Reduced-CcmH-Proteins.61.",
+"shown": "12%",
+"server": 0.11511075949367089,
+"right": true,
+"unit": "of time steps",
+"basis": "12% of time steps with |rate| > 0.5 reactions/s 2,478 reaction"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "5.1.3.20-RXN, 2144 s",
+"shown": "2,930",
+"server": 2929.622421990227,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 2,930 reactions/s t = 35.7 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "5.1.3.20-RXN",
+"shown": "2,124",
+"server": 2124.2674535697624,
+"right": true,
+"unit": "reactions/s",
+"basis": "2,124 reactions/s mean rate 5.4M Σ |rate| over time steps 80% of ti"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "5.1.3.20-RXN",
+"shown": "4,676",
+"server": 4676.2192362077185,
+"right": true,
+"unit": "reactions/s",
+"basis": "4,676 reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "5.1.3.20-RXN",
+"shown": "5.4M",
+"server": 5370148.122624359,
+"right": true,
+"unit": "reactions",
+"basis": "5.4M Σ |rate| over time steps 80% of time steps with "
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "5.1.3.20-RXN",
+"shown": "80%",
+"server": 0.7962816455696202,
+"right": true,
+"unit": "of time steps",
+"basis": "80% of time steps with |rate| > 0.5 reactions/s 4,676 reaction"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "3-OXOACYL-ACP-SYNTH-RXN-MALONYL-ACP/POLYMER-INST-Saturated-Fatty-Acyl-ACPs-C4-H8/PROTON//ACP/POLYMER-INST-B-KETOACYL-ACP-C6-H12/CARBON-DIOXIDE.119., 1143 s",
+"shown": "15.8k",
+"server": 15800.276805193746,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 15.8k reactions/s t = 19.1 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "3-OXOACYL-ACP-SYNTH-RXN-MALONYL-ACP/POLYMER-INST-Saturated-Fatty-Acyl-ACPs-C4-H8/PROTON//ACP/POLYMER-INST-B-KETOACYL-ACP-C6-H12/CARBON-DIOXIDE.119.",
+"shown": "19.9k",
+"server": 19929.199271618603,
+"right": true,
+"unit": "reactions/s",
+"basis": "19.9k reactions/s mean rate 50M Σ |rate| over time steps 80% of tim"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "3-OXOACYL-ACP-SYNTH-RXN-MALONYL-ACP/POLYMER-INST-Saturated-Fatty-Acyl-ACPs-C4-H8/PROTON//ACP/POLYMER-INST-B-KETOACYL-ACP-C6-H12/CARBON-DIOXIDE.119.",
+"shown": "43.9k",
+"server": 43872.2058241127,
+"right": true,
+"unit": "reactions/s",
+"basis": "43.9k reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "3-OXOACYL-ACP-SYNTH-RXN-MALONYL-ACP/POLYMER-INST-Saturated-Fatty-Acyl-ACPs-C4-H8/PROTON//ACP/POLYMER-INST-B-KETOACYL-ACP-C6-H12/CARBON-DIOXIDE.119.",
+"shown": "50M",
+"server": 50381015.75865183,
+"right": true,
+"unit": "reactions",
+"basis": "50M Σ |rate| over time steps 80% of time steps with "
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "3-OXOACYL-ACP-SYNTH-RXN-MALONYL-ACP/POLYMER-INST-Saturated-Fatty-Acyl-ACPs-C4-H8/PROTON//ACP/POLYMER-INST-B-KETOACYL-ACP-C6-H12/CARBON-DIOXIDE.119.",
+"shown": "80%",
+"server": 0.7962816455696202,
+"right": true,
+"unit": "of time steps",
+"basis": "80% of time steps with |rate| > 0.5 reactions/s 43.9k reaction"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "GAPOXNPHOSPHN-RXN, 1656 s",
+"shown": "679k",
+"server": 679190.1460832796,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 679k reactions/s t = 27.6 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "GAPOXNPHOSPHN-RXN",
+"shown": "640k",
+"server": 640068.6620204981,
+"right": true,
+"unit": "reactions/s",
+"basis": "640k reactions/s mean rate (net forward) 1.6B Σ |rate| over time s"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "GAPOXNPHOSPHN-RXN",
+"shown": "981k",
+"server": 981444.6513241883,
+"right": true,
+"unit": "reactions/s",
+"basis": "981k reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "GAPOXNPHOSPHN-RXN",
+"shown": "1.6B",
+"server": 1620056466.8904676,
+"right": true,
+"unit": "reactions",
+"basis": "1.6B Σ |rate| over time steps 100% of time steps with"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "GAPOXNPHOSPHN-RXN",
+"shown": "100%",
+"server": 0.9996044303797469,
+"right": true,
+"unit": "of time steps",
+"basis": "100% of time steps with |rate| > 0.5 reactions/s 981k reactions"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "3.2.2.10-RXN-UMP/WATER//CPD-16551/URACIL.28., 1143 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 0 reactions/s t = 19.1 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "3.2.2.10-RXN-UMP/WATER//CPD-16551/URACIL.28.",
+"shown": "0.0029",
+"server": 0.002888403463192384,
+"right": true,
+"unit": "reactions/s",
+"basis": "0.0029 reactions/s mean rate 7 Σ |rate| over time steps 0% of time s"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "3.2.2.10-RXN-UMP/WATER//CPD-16551/URACIL.28.",
+"shown": "7.3",
+"server": 7.3018839549503465,
+"right": true,
+"unit": "reactions/s",
+"basis": "7.3 reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "3.2.2.10-RXN-UMP/WATER//CPD-16551/URACIL.28.",
+"shown": "7",
+"server": 7.3018839549503465,
+"right": true,
+"unit": "reactions",
+"basis": "7 Σ |rate| over time steps 0% of time steps with |"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "3.2.2.10-RXN-UMP/WATER//CPD-16551/URACIL.28.",
+"shown": "0%",
+"server": 0.00039556962025316455,
+"right": true,
+"unit": "of time steps",
+"basis": "0% of time steps with |rate| > 0.5 reactions/s 7.3 reactions/"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "ADPREDUCT-RXN-DADP/Oxidized-CcmG-Proteins/WATER//ADP/Reduced-CcmG-Proteins.61., 1490 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 0 reactions/s t = 24.8 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "ADPREDUCT-RXN-DADP/Oxidized-CcmG-Proteins/WATER//ADP/Reduced-CcmG-Proteins.61.",
+"shown": "1.4",
+"server": 1.418014523450865,
+"right": true,
+"unit": "reactions/s",
+"basis": "1.4 reactions/s mean rate 3,585 Σ |rate| over time steps 4% of ti"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "ADPREDUCT-RXN-DADP/Oxidized-CcmG-Proteins/WATER//ADP/Reduced-CcmG-Proteins.61.",
+"shown": "1,026",
+"server": 1026.0368105225928,
+"right": true,
+"unit": "reactions/s",
+"basis": "1,026 reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "ADPREDUCT-RXN-DADP/Oxidized-CcmG-Proteins/WATER//ADP/Reduced-CcmG-Proteins.61.",
+"shown": "3,585",
+"server": 3584.740715283787,
+"right": true,
+"unit": "reactions",
+"basis": "3,585 Σ |rate| over time steps 4% of time steps with |"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "ADPREDUCT-RXN-DADP/Oxidized-CcmG-Proteins/WATER//ADP/Reduced-CcmG-Proteins.61.",
+"shown": "4%",
+"server": 0.03757911392405063,
+"right": true,
+"unit": "of time steps",
+"basis": "4% of time steps with |rate| > 0.5 reactions/s 1,026 reaction"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "2-OCTAPRENYL-METHOXY-BENZOQ-METH-RXN, 1581 s",
+"shown": "17",
+"server": 17.180428899287453,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 17 reactions/s t = 26.4 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "2-OCTAPRENYL-METHOXY-BENZOQ-METH-RXN",
+"shown": "15",
+"server": 14.795057347320896,
+"right": true,
+"unit": "reactions/s",
+"basis": "15 reactions/s mean rate 37.4k Σ |rate| over time steps 80% of t"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "2-OCTAPRENYL-METHOXY-BENZOQ-METH-RXN",
+"shown": "33",
+"server": 32.539496421512894,
+"right": true,
+"unit": "reactions/s",
+"basis": "33 reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "2-OCTAPRENYL-METHOXY-BENZOQ-METH-RXN",
+"shown": "37.4k",
+"server": 37401.904974027224,
+"right": true,
+"unit": "reactions",
+"basis": "37.4k Σ |rate| over time steps 80% of time steps with "
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "2-OCTAPRENYL-METHOXY-BENZOQ-METH-RXN",
+"shown": "80%",
+"server": 0.7986550632911392,
+"right": true,
+"unit": "of time steps",
+"basis": "80% of time steps with |rate| > 0.5 reactions/s 33 reactions/s"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "3-CH3-2-OXOBUTANOATE-OH-CH3-XFER-RXN-METHYLENE-THF/2-KETO-ISOVALERATE/WATER//2-DEHYDROPANTOATE/THF.62., 853 s",
+"shown": "406",
+"server": 406.1208944425749,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 406 reactions/s t = 14.2 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "3-CH3-2-OXOBUTANOATE-OH-CH3-XFER-RXN-METHYLENE-THF/2-KETO-ISOVALERATE/WATER//2-DEHYDROPANTOATE/THF.62.",
+"shown": "408",
+"server": 408.20273125840043,
+"right": true,
+"unit": "reactions/s",
+"basis": "408 reactions/s mean rate (net forward) 1.0M Σ |rate| over time s"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "3-CH3-2-OXOBUTANOATE-OH-CH3-XFER-RXN-METHYLENE-THF/2-KETO-ISOVALERATE/WATER//2-DEHYDROPANTOATE/THF.62.",
+"shown": "553",
+"server": 553.3794816868252,
+"right": true,
+"unit": "reactions/s",
+"basis": "553 reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "3-CH3-2-OXOBUTANOATE-OH-CH3-XFER-RXN-METHYLENE-THF/2-KETO-ISOVALERATE/WATER//2-DEHYDROPANTOATE/THF.62.",
+"shown": "1.0M",
+"server": 1031936.5046212362,
+"right": true,
+"unit": "reactions",
+"basis": "1.0M Σ |rate| over time steps 100% of time steps with"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "3-CH3-2-OXOBUTANOATE-OH-CH3-XFER-RXN-METHYLENE-THF/2-KETO-ISOVALERATE/WATER//2-DEHYDROPANTOATE/THF.62.",
+"shown": "100%",
+"server": 0.9964398734177216,
+"right": true,
+"unit": "of time steps",
+"basis": "100% of time steps with |rate| > 0.5 reactions/s 553 reactions/"
+}
+],
+"charts": [
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ADALADEHYDROG-RXN-D-ALANINE%2FUBIQUINONE-8%2FWATER%2F%2FAMMONIUM%2FPYRUVATE%2FCPD-9956.57.",
+"title": "DALADEHYDROG-RXN-D-ALANINE/UBIQUINONE-8/WATER//AMMONIUM/PYRUVATE/CPD-9956.57.",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050652347487698535,
+"axis_off": 0.02654404281463485,
+"axis_labels": [
+"0",
+"1,000",
+"2,000"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A1.5.1.20-RXN-CPD-1302%2FNADP%2F%2FCPD-12996%2FNADPH%2FPROTON.38.",
+"title": "1.5.1.20-RXN-CPD-1302/NADP//CPD-12996/NADPH/PROTON.38.",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.061067183934198965,
+"axis_off": 0.0356081649009532,
+"axis_labels": [
+"-2,000",
+"-1,000",
+"0"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A3-OXOACYL-ACP-REDUCT-RXN-POLYMER-INST-OH-ACYL-ACP-C4-H8%2FNADP%2F%2F3-Oxo-octanoyl-ACPs%2FNADPH%2FPROTON.70.",
+"title": "3-OXOACYL-ACP-REDUCT-RXN-POLYMER-INST-OH-ACYL-ACP-C4-H8/NADP//3-Oxo-octanoyl-ACPs/NADPH/PROTON.70.",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.0773528513898043,
+"axis_off": 0.027900922614719548,
+"axis_labels": [
+"0",
+"20k",
+"40k"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A5.4.2.10-RXN-CPD-13469%2F%2FGLUCOSAMINE-1P.26.",
+"title": "5.4.2.10-RXN-CPD-13469//GLUCOSAMINE-1P.26.",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.09060272426955862,
+"axis_off": 0.02644527006128783,
+"axis_labels": [
+"-2,000",
+"0"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AASPARTATEKIN-RXN",
+"title": "ASPARTATEKIN-RXN",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.051240437198622146,
+"axis_off": 0.0027109394565627554,
+"axis_labels": [
+"0",
+"50k",
+"100k",
+"150k"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AASPARTATE-SEMIALDEHYDE-DEHYDROGENASE-RXN",
+"title": "ASPARTATE-SEMIALDEHYDE-DEHYDROGENASE-RXN",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05125007728094033,
+"axis_off": 0.002454170144361001,
+"axis_labels": [
+"-200k",
+"-100k",
+"0"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AGDPREDUCT-RXN-DGDP%2FOxidized-CcmH-Proteins%2FWATER%2F%2FGDP%2FReduced-CcmH-Proteins.61.",
+"title": "GDPREDUCT-RXN-DGDP/Oxidized-CcmH-Proteins/WATER//GDP/Reduced-CcmH-Proteins.61.",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05212153676666986,
+"axis_off": 0.001911036614586692,
+"axis_labels": [
+"0",
+"1,000",
+"2,000"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A5.1.3.20-RXN",
+"title": "5.1.3.20-RXN",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.07340123658269704,
+"axis_off": 0.028214480730269997,
+"axis_labels": [
+"0",
+"2,000",
+"4,000"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A3-OXOACYL-ACP-SYNTH-RXN-MALONYL-ACP%2FPOLYMER-INST-Saturated-Fatty-Acyl-ACPs-C4-H8%2FPROTON%2F%2FACP%2FPOLYMER-INST-B-KETOACYL-ACP-C6-H12%2FCARBON-DIOXIDE.119.",
+"title": "3-OXOACYL-ACP-SYNTH-RXN-MALONYL-ACP/POLYMER-INST-Saturated-Fatty-Acyl-ACPs-C4-H8/PROTON//ACP/POLYMER-INST-B-KETOACYL-ACP-C6-H12/CARBON-DIOXIDE.119.",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.0773528513898043,
+"axis_off": 0.027900922614719548,
+"axis_labels": [
+"0",
+"20k",
+"40k"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AGAPOXNPHOSPHN-RXN",
+"title": "GAPOXNPHOSPHN-RXN",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05124312721188673,
+"axis_off": 0.0010626165144600463,
+"axis_labels": [
+"-1.0M",
+"0",
+"1.0M"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A3.2.2.10-RXN-UMP%2FWATER%2F%2FCPD-16551%2FURACIL.28.",
+"title": "3.2.2.10-RXN-UMP/WATER//CPD-16551/URACIL.28.",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050652347487698535,
+"axis_off": 0.032558152186908274,
+"axis_labels": [
+"0",
+"2",
+"4",
+"6"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AADPREDUCT-RXN-DADP%2FOxidized-CcmG-Proteins%2FWATER%2F%2FADP%2FReduced-CcmG-Proteins.61.",
+"title": "ADPREDUCT-RXN-DADP/Oxidized-CcmG-Proteins/WATER//ADP/Reduced-CcmG-Proteins.61.",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050652347487698535,
+"axis_off": 0.03290426475820141,
+"axis_labels": [
+"0",
+"500",
+"1,000"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A2-OCTAPRENYL-METHOXY-BENZOQ-METH-RXN",
+"title": "2-OCTAPRENYL-METHOXY-BENZOQ-METH-RXN",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.06623515178930006,
+"axis_off": 0.028592200862732398,
+"axis_labels": [
+"0",
+"10",
+"20",
+"30"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A3-CH3-2-OXOBUTANOATE-OH-CH3-XFER-RXN-METHYLENE-THF%2F2-KETO-ISOVALERATE%2FWATER%2F%2F2-DEHYDROPANTOATE%2FTHF.62.",
+"title": "3-CH3-2-OXOBUTANOATE-OH-CH3-XFER-RXN-METHYLENE-THF/2-KETO-ISOVALERATE/WATER//2-DEHYDROPANTOATE/THF.62.",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050652347487698535,
+"axis_off": 0.002939894348259031,
+"axis_labels": [
+"0",
+"200",
+"400"
+]
+}
+],
+"small": [],
+"nothing": [],
+"there": []
+}

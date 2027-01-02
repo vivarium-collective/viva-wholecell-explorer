@@ -1,0 +1,21 @@
+{
+ "pairs": {
+  "proteins": 266,
+  "metabolites": 175,
+  "complexes": 66,
+  "tus": 111,
+  "tfs": 0,
+  "reactions": 139,
+  "processes": 25
+ },
+ "without_a_true_basis": [],
+ "paired_twice": {
+  "proteins": [],
+  "metabolites": [],
+  "complexes": [],
+  "tus": [],
+  "tfs": [],
+  "reactions": [],
+  "processes": []
+ }
+}

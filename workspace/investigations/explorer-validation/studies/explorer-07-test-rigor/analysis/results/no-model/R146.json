@@ -1,0 +1,14 @@
+{
+ "id": "R146",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 464,
+ "failed": [
+  "tests.test_comparison_plots::test_a_single_runs_concentration_divides_each_count_by_the_volume_at_that_time[False]"
+ ],
+ "seconds": 21.7,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

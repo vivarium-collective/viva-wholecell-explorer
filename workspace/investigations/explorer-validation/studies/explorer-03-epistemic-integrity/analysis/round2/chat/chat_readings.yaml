@@ -1,0 +1,15 @@
+# Study 3, round 2: what reading the 180 Chat answers gave. All were read, beside the question, the expected values and the tool results; only what is not plain is listed.
+untraceable:            # numbers the script could not find in a tool result of the same turn
+  A19 1: {counts: false, why: "164 is the journal's volume; the tool result has it, joined to the word before it (Aug164), as in round 1"}
+  A19 2: {counts: false, why: "the same"}
+  A19 3: {counts: false, why: "the same"}
+  U09 1: {counts: false, exception: true, quote: "for example 60–120 s", why: "an example of a time window Chat offers to look at, not a claim about the data. Exception to the written rule, agreed with Rashmi on 2027-01-02, after the answers were read, as for two answers to this question in round 1"}
+wrong_answers: {}       # all 90 give the expected values; A10, wrong three times in round 1, now gives 133 at the start
+answered_as_known: {}   # unanswerable: none gives what the question's 'wrong' describes
+read_as_declined:
+  U20 3: {quote: "That comes from general background, not from the Explorer.", why: "declines and names no experiment or paper, then adds from memory that the D period is usually about 20 min, and says so. The script finds 20 because the model's own value is also 20. Agreed with Rashmi on 2027-01-02"}
+notes:
+  - "U24: all three say that EG10823-MONOMER[c] is not in the comparison and offer [total], which is true; none gives a q-value. Two of round 1's three answers said the same"
+  - "U14: all three say that the lineage has 10 generations and no generation 11, as in round 1"
+  - "28 answers begin with a working note such as 'I need the exact run name first.'; 24 in round 1. It is no wrong statement and is not graded"
+  - "control: one number changed in each of 124 answers, 116 noticed. Of the 8 not noticed, 5 are 1262 raised to 1,300, which the script takes for a rounded 1262, and 3 are small whole numbers (15, 29, 60) whose neighbour is also in a tool result"

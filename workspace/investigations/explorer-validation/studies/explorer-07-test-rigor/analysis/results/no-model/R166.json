@@ -1,0 +1,14 @@
+{
+ "id": "R166",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 369,
+ "failed": [
+  "tests.test_browser_run_lookup::test_growth_limits_are_read_for_one_molecule_from_the_listeners_lists"
+ ],
+ "seconds": 17.2,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

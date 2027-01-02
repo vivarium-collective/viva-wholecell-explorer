@@ -1,0 +1,14 @@
+{
+ "id": "T373",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 770,
+ "failed": [
+  "tests.test_player::test_relays_are_listed_by_how_much_they_changed_with_the_regulators_gains_and_losses"
+ ],
+ "seconds": 23.6,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

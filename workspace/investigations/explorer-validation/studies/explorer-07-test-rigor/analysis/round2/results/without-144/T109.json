@@ -1,0 +1,14 @@
+{
+ "id": "T109",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 613,
+ "failed": [
+  "tests.test_matching::test_a_list_is_marked_with_its_matches_and_lists_them_first"
+ ],
+ "seconds": 22.3,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

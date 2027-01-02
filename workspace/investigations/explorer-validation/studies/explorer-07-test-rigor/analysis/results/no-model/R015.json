@@ -1,0 +1,14 @@
+{
+ "id": "R015",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 497,
+ "failed": [
+  "tests.test_compartments::test_a_list_filtered_to_a_compartment_keeps_what_is_in_it_and_several_are_any_of"
+ ],
+ "seconds": 24.7,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

@@ -1,0 +1,14 @@
+{
+ "id": "T189",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 531,
+ "failed": [
+  "tests.test_contribution_steps::test_few_initiations_are_said_and_a_step_with_nothing_to_divide_by_is_not_made_up"
+ ],
+ "seconds": 19.0,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

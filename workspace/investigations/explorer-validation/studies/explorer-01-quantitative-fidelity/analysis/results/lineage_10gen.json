@@ -1,0 +1,50 @@
+{
+ "run": "main_basal_seed2_10gen_reference",
+ "model": "v2ecoli",
+ "parts": [
+  "lineage"
+ ],
+ "checks": [
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "lineage: recorded numbers, every step",
+   "against": "the model's own output",
+   "compared": 2572404,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": [],
+   "raw_columns_not_listed": []
+  },
+  {
+   "limit": "every-step-drawn",
+   "quantity": "lineage",
+   "against": "the model's own output",
+   "compared": 10782204,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "lineage: first, last and mean of each generation",
+   "against": "the model's own output",
+   "compared": 13002,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "counts-match-raw",
+   "quantity": "lineage: molecules, every step",
+   "against": "the model's own output",
+   "compared": 8209800,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  }
+ ]
+}

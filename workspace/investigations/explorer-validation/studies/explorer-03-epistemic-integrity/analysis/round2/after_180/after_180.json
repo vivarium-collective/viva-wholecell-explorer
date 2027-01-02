@@ -1,0 +1,104 @@
+{
+ "explorer_commit": "a46d323",
+ "read again": {
+  "places": 22,
+  "gave a value": [],
+  "not stated": []
+ },
+ "fresh": {
+  "places": 11,
+  "gave a value": [],
+  "not stated": []
+ },
+ "edited runs refused": [
+  "E4",
+  "E12",
+  "E17"
+ ],
+ "one run per side, stated": [
+  3,
+  "of",
+  3
+ ],
+ "spot check": {
+  "D3": {
+   "same statement": true,
+   "lines gone": [],
+   "lines new": []
+  },
+  "D6": {
+   "same statement": true,
+   "lines gone": [],
+   "lines new": []
+  },
+  "G12": {
+   "same statement": true,
+   "lines gone": [],
+   "lines new": []
+  },
+  "I14": {
+   "same statement": true,
+   "lines gone": [],
+   "lines new": []
+  },
+  "M12": {
+   "same statement": true,
+   "lines gone": [],
+   "lines new": []
+  },
+  "M14": {
+   "same statement": true,
+   "lines gone": [],
+   "lines new": []
+  },
+  "N13": {
+   "same statement": true,
+   "lines gone": [
+    "+1.2 Mb",
+    "All generations of main_basal_seed2_10gen_reference, concatenated; dashed lines: cell divisions.",
+    "Replication fork positions at the end of each time step: bidirectional replication from oriC (centre) toward the terminus (dashed). Across generations every fork is one colour (domains number into the dozens); hover for its domain. Source: replication data's fork coordinates and domains.",
+    "Replication forks",
+    "oriC",
+    "terminus",
+    "−1.2 Mb"
+   ],
+   "lines new": []
+  },
+  "S13": {
+   "same statement": true,
+   "lines gone": [],
+   "lines new": []
+  },
+  "S3": {
+   "same statement": true,
+   "lines gone": [],
+   "lines new": []
+  },
+  "U1": {
+   "same statement": true,
+   "lines gone": [],
+   "lines new": []
+  }
+ },
+ "by each place's latest reading": {
+  "places": 132,
+  "read on a46d323": 33,
+  "spot-checked on a46d323": 10,
+  "read on a3cfd45 only": 89,
+  "no-value-from-a-defect": {
+   "limit": 0,
+   "found": 0
+  },
+  "defect-is-stated": {
+   "limit": "100%",
+   "stated": 132,
+   "of": 132,
+   "not stated": []
+  },
+  "edited-run-refused": {
+   "limit": "100%",
+   "refused": 15,
+   "of": 15
+  }
+ }
+}

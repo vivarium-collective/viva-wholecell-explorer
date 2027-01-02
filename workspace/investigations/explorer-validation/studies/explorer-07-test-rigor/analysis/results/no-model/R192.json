@@ -1,0 +1,14 @@
+{
+ "id": "R192",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 80,
+ "failed": [
+  "tests.test_browser_behaviour::test_a_molecule_only_a_single_replicate_has_is_marked_untested"
+ ],
+ "seconds": 14.5,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

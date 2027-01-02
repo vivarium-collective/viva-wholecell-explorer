@@ -1,0 +1,14 @@
+{
+ "id": "T368",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 762,
+ "failed": [
+  "tests.test_player::test_net_events_from_the_listeners_rates_agree_and_the_inseparable_ones_are_not_recorded[1.0]"
+ ],
+ "seconds": 27.0,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

@@ -1,0 +1,14 @@
+{
+ "id": "T465",
+ "stage": "only-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 31,
+ "failed": [
+  "tests.test_player::test_a_processs_reactions_are_listed_by_what_they_make_the_most_made_first"
+ ],
+ "seconds": 9.7,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

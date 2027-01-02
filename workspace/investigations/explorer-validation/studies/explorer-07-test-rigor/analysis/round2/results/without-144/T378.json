@@ -1,0 +1,14 @@
+{
+ "id": "T378",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 773,
+ "failed": [
+  "tests.test_player::test_a_factors_copies_chance_and_sites_are_those_at_the_moment_it_binds_and_unrecorded_ticks_null"
+ ],
+ "seconds": 26.0,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

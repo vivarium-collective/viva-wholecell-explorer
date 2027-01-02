@@ -1,0 +1,14 @@
+{
+ "id": "T710",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 463,
+ "failed": [
+  "tests.test_comparison_plots::test_a_single_runs_concentration_divides_each_count_by_the_volume_at_that_time[True]"
+ ],
+ "seconds": 22.5,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

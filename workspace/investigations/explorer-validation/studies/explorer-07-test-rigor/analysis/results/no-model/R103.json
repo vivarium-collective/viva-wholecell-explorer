@@ -1,0 +1,14 @@
+{
+ "id": "R103",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 781,
+ "failed": [
+  "tests.test_player::test_a_round_by_sites_is_checked_against_when_its_origins_sites_had_all_been_filled"
+ ],
+ "seconds": 26.4,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

@@ -1,0 +1,14 @@
+{
+"run": "mgen_s0",
+"model": "viva-mgen",
+"part": "variants",
+"stopped": null,
+"values": [],
+"charts": [],
+"small": [],
+"nothing": [
+"Compare variants needs two recordings; there is one, and the page refuses to compare it with itself",
+"no number and no chart was found on these pages"
+],
+"there": []
+}

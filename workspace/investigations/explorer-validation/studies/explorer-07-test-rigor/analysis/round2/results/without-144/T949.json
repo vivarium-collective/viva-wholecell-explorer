@@ -1,0 +1,14 @@
+{
+ "id": "T949",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 848,
+ "failed": [
+  "tests.test_request_origin::test_a_request_addressed_to_another_name_is_refused"
+ ],
+ "seconds": 24.1,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

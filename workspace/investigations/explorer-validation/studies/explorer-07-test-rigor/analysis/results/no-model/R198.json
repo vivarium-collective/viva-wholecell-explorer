@@ -1,0 +1,14 @@
+{
+ "id": "R198",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 906,
+ "failed": [
+  "tests.test_totals::test_recorded_lists_are_read_as_the_model_says"
+ ],
+ "seconds": 38.1,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

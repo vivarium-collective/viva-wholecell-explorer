@@ -1,0 +1,14 @@
+{
+ "id": "T462",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 785,
+ "failed": [
+  "tests.test_player::test_each_enzyme_an_rna_needs_has_its_own_count_and_none_is_not_the_same_as_not_known"
+ ],
+ "seconds": 26.5,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

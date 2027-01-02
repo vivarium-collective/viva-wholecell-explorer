@@ -1,0 +1,10 @@
+{
+ "unit in the file": "mmol/gDW/h",
+ "column": "Mean net flux (mmol/gDW/h)",
+ "reactions in the file": 351,
+ "shown": 351,
+ "means that differ": [],
+ "reactions not in the SBML": [],
+ "metabolites": 273,
+ "same": 273
+}

@@ -1,0 +1,14 @@
+{
+ "id": "T041",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 1,
+ "failed": [
+  "tests.test_ask_parameter::test_a_name_gives_the_value_its_source_and_the_processes_it_reaches"
+ ],
+ "seconds": 3.9,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

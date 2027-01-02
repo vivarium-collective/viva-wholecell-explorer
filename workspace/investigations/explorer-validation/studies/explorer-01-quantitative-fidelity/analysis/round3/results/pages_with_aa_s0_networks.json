@@ -1,0 +1,822 @@
+{
+"run": "with_aa_s0",
+"model": "v2ecoli",
+"part": "networks",
+"stopped": null,
+"values": [
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "TRANS-RXN0-601-PROTON//PROTON.15. (reverse), step 660",
+"shown": "54.78",
+"server": 54.78,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "TRANS-RXN-218, step 660",
+"shown": "27.39",
+"server": 27.39,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "TRANS-RXN-145, step 660",
+"shown": "17.83",
+"server": 17.83,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "GDPKIN-RXN, step 660",
+"shown": "1.124",
+"server": 1.124,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "RXN-14074, step 660",
+"shown": "1.043",
+"server": 1.043,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "TRANS-RXN-71, step 660",
+"shown": "0.6269",
+"server": 0.6269,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "R15-RXN-MET/GLYOX//CPD-479/GLY.23. (reverse), step 660",
+"shown": "0.5231",
+"server": 0.5231,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "R15-RXN-MET/2-KETOGLUTARATE//CPD-479/GLT.33., step 660",
+"shown": "0.5147",
+"server": 0.5147,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "RXN-8642 (reverse), step 660",
+"shown": "0.4936",
+"server": 0.4936,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "RXN-9951 (reverse), step 660",
+"shown": "0.4936",
+"server": 0.4936,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "CARBON-DIOXIDE[p], step 660",
+"shown": "1,213,000",
+"server": 1213000.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "secretion"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "CYTOSINE[c], step 660",
+"shown": "546,400",
+"server": 546400.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "secretion"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "FORMATE[p], step 660",
+"shown": "1,195,000",
+"server": 1195000.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "secretion"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "GLC[p], step 660",
+"shown": "598,300",
+"server": 598300.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "GLY[p], step 660",
+"shown": "868,900",
+"server": 868900.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "L-ASPARTATE[p], step 660",
+"shown": "984,600",
+"server": 984600.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "SER[p], step 660",
+"shown": "1,423,000",
+"server": 1423000.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "WATER[p], step 660",
+"shown": "40,520,000",
+"server": 40520000.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "TRANS-RXN0-601-PROTON//PROTON.15. (reverse), step 289",
+"shown": "56.64",
+"server": 56.64,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "TRANS-RXN-218, step 289",
+"shown": "28.32",
+"server": 28.32,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "TRANS-RXN-145, step 289",
+"shown": "19.41",
+"server": 19.41,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "GDPKIN-RXN, step 289",
+"shown": "1.145",
+"server": 1.145,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "RXN-14074, step 289",
+"shown": "1.069",
+"server": 1.069,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "TRANS-RXN-71, step 289",
+"shown": "0.6782",
+"server": 0.6782,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "R15-RXN-MET/GLYOX//CPD-479/GLY.23. (reverse), step 289",
+"shown": "0.5325",
+"server": 0.5325,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "R15-RXN-MET/2-KETOGLUTARATE//CPD-479/GLT.33., step 289",
+"shown": "0.5287",
+"server": 0.5287,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "RXN-8642 (reverse), step 289",
+"shown": "0.5134",
+"server": 0.5134,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "RXN-9951 (reverse), step 289",
+"shown": "0.5134",
+"server": 0.5134,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "CARBON-DIOXIDE[p], step 289",
+"shown": "858,700",
+"server": 858700.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "secretion"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "CYTOSINE[c], step 289",
+"shown": "526,500",
+"server": 526500.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "secretion"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "FORMATE[p], step 289",
+"shown": "873,400",
+"server": 873400.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "secretion"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "GLC[p], step 289",
+"shown": "349,400",
+"server": 349400.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "GLY[p], step 289",
+"shown": "734,200",
+"server": 734200.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "L-ASPARTATE[p], step 289",
+"shown": "872,000",
+"server": 872000.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "SER[p], step 289",
+"shown": "1,287,000",
+"server": 1287000.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "WATER[p], step 289",
+"shown": "36,890,000",
+"server": 36890000.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "TRANS-RXN0-601-PROTON//PROTON.15. (reverse), step 915",
+"shown": "54.25",
+"server": 54.25,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "TRANS-RXN-218, step 915",
+"shown": "27.13",
+"server": 27.13,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "TRANS-RXN-145, step 915",
+"shown": "16.8",
+"server": 16.8,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "GDPKIN-RXN, step 915",
+"shown": "1.18",
+"server": 1.18,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "RXN-14074, step 915",
+"shown": "1.1",
+"server": 1.1,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "TRANS-RXN-71, step 915",
+"shown": "0.6591",
+"server": 0.6591,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "R15-RXN-MET/GLYOX//CPD-479/GLY.23. (reverse), step 915",
+"shown": "0.5464",
+"server": 0.5464,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "R15-RXN-MET/2-KETOGLUTARATE//CPD-479/GLT.33., step 915",
+"shown": "0.5407",
+"server": 0.5407,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "RXN-8642 (reverse), step 915",
+"shown": "0.4982",
+"server": 0.4982,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "RXN-9951 (reverse), step 915",
+"shown": "0.4982",
+"server": 0.4982,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "CARBON-DIOXIDE[p], step 915",
+"shown": "1,083,000",
+"server": 1083000.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "secretion"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "CYTOSINE[c], step 915",
+"shown": "628,000",
+"server": 628000.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "secretion"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "FORMATE[p], step 915",
+"shown": "1,326,000",
+"server": 1326000.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "secretion"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "GLY[p], step 915",
+"shown": "991,300",
+"server": 991300.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "L-ASPARTATE[p], step 915",
+"shown": "1,074,000",
+"server": 1074000.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "Pi[p], step 915",
+"shown": "486,500",
+"server": 486500.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "SER[p], step 915",
+"shown": "1,682,000",
+"server": 1682000.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "WATER[p], step 915",
+"shown": "42,920,000",
+"server": 42920000.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "whole metabolic network",
+"kind": "reactions with flux",
+"where": "step 758",
+"shown": "597",
+"server": 597,
+"right": true,
+"unit": "reactions",
+"basis": "at this time point"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "GDPKIN-RXN, step 758",
+"shown": "1.139",
+"server": 1.139,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "INORGPYROPHOSPHAT-RXN, step 758",
+"shown": "1.311",
+"server": 1.311,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "ISOCITDEH-RXN, step 758",
+"shown": "0.8016",
+"server": 0.8016,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "RXN-14074, step 758",
+"shown": "1.059",
+"server": 1.059,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "TRANS-RXN-145, step 758",
+"shown": "17.09",
+"server": 17.09,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "TRANS-RXN-218, step 758",
+"shown": "27.1",
+"server": 27.1,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "TRANS-RXN-71, step 758",
+"shown": "0.6452",
+"server": 0.6452,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "TRANS-RXN0-601, step 758",
+"shown": "54.19",
+"server": 54.19,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "reactions with flux",
+"where": "step 171",
+"shown": "603",
+"server": 603,
+"right": true,
+"unit": "reactions",
+"basis": "at this time point"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "GDPKIN-RXN, step 171",
+"shown": "1.134",
+"server": 1.134,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "INORGPYROPHOSPHAT-RXN, step 171",
+"shown": "1.337",
+"server": 1.337,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "ISOCITDEH-RXN, step 171",
+"shown": "0.8086",
+"server": 0.8086,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "RXN-14074, step 171",
+"shown": "1.058",
+"server": 1.058,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "TRANS-RXN-145, step 171",
+"shown": "21.63",
+"server": 21.63,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "TRANS-RXN-218, step 171",
+"shown": "29.79",
+"server": 29.79,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "TRANS-RXN-71, step 171",
+"shown": "0.7333",
+"server": 0.7333,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "TRANS-RXN0-601, step 171",
+"shown": "59.59",
+"server": 59.59,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "reactions with flux",
+"where": "step 639",
+"shown": "597",
+"server": 597,
+"right": true,
+"unit": "reactions",
+"basis": "at this time point"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "GDPKIN-RXN, step 639",
+"shown": "1.129",
+"server": 1.129,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "INORGPYROPHOSPHAT-RXN, step 639",
+"shown": "1.307",
+"server": 1.307,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "ISOCITDEH-RXN, step 639",
+"shown": "0.8048",
+"server": 0.8048,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "RXN-14074, step 639",
+"shown": "1.045",
+"server": 1.045,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "TRANS-RXN-145, step 639",
+"shown": "17.82",
+"server": 17.82,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "TRANS-RXN-218, step 639",
+"shown": "27.37",
+"server": 27.37,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "TRANS-RXN-71, step 639",
+"shown": "0.6207",
+"server": 0.6207,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "TRANS-RXN0-601, step 639",
+"shown": "54.75",
+"server": 54.75,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+}
+],
+"charts": [],
+"small": [],
+"nothing": [],
+"there": []
+}

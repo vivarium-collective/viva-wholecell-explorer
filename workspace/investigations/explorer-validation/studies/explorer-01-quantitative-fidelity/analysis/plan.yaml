@@ -1,0 +1,43 @@
+# Study 1: what is compared, and how each outcome is counted. Written before any value was compared.
+explorer_commit: 4c75a9a
+seed: 20270101          # of every random draw below
+
+# The Explorer runs from a checkout of that commit, on copies of the recordings that hold raw files only (every file an Explorer
+# works out for itself was removed first), so that all it shows is worked out by the version tested.
+recordings:
+  basal_s0: {model: v2ecoli, what: "one cell cycle in minimal medium, 2,528 steps", raw: "the model's own parquet output"}
+  with_aa_s0: {model: v2ecoli, what: "one cell cycle with amino acids, 1,263 steps", raw: "the model's own parquet output"}
+  main_basal_seed2_10gen_reference: {model: v2ecoli, what: "a lineage of ten generations", raw: "the model's own parquet output"}
+  mgen_s0: {model: viva-mgen, what: "one cell cycle, 540 minutes", raw: "run_mgen_alone.py: the model by itself, its own emitter, same seed"}
+
+reference:
+  rule: "reference.py reads raw files and the model's own build. It never imports the Explorer."
+  order_of_lists: "The raw lists carry no names. Which unit, gene or reaction each position is comes from the model's build (simData.cPickle)."
+  viva_mgen: "Two runs by themselves must be identical in every value. If not, viva-mgen's counts have no raw reference and those checks stay open."
+  weaker: "What only the Explorer's recorder wrote is compared with the recorder's file, and marked so: the changes by process in
+    both models, and viva-mgen's reaction fluxes. For v2ecoli and viva-mgen the changes of each step must also add up to the change in the
+    model's own output."
+
+server:
+  counts: "every molecule and every step of the single recordings; whole-unit transcripts, finished and unfinished; molecules tracked one by one"
+  lineage_molecules: 300    # drawn at random: the server needs about 1.75 s for each, 8 hours for all. All other recorded columns: every one
+  changes: "every molecule: made, used, net and steps active, by process; the change in each time window"
+  continuous: "whole-cell series; every recorded number and its first, last, lowest, highest and mean; mean mRNA by gene; every
+    reaction's rate; protein, gene and unit constants; positions on the genome; the model's own list of parameters"
+
+page:
+  values: {at_least_per_page_and_kind: 10, at_least_per_model: 300}
+  charts: {at_least_per_model: 50}
+  rounding: "a number on the page is right if the server's value, rounded to the digits shown, gives it"
+
+counting:
+  whole: "equal"
+  continuous: "relative difference <= 1e-6 of the larger of the two; zero only equals zero"
+  blank: "a value the page or reply leaves blank is not a number shown. It is counted apart, with the raw value, and is study 3's question"
+  starting_state: "the point before the first step is not an added point if it equals the first recorded amount minus the first step's changes"
+  mistakes_of_the_reference: "a mismatch that turns out to be a mistake in reference.py is corrected there and listed in
+    corrections.md. Any other stays a mismatch. No limit is changed"
+
+control:
+  altered_values: 20        # in a copy of basal_s0's raw output: 10 counts by one molecule, 10 continuous values by 0.1%
+  passes_if: "exactly those 20 are found, before anything is graded"

@@ -1,0 +1,329 @@
+{
+ "id": "control-2",
+ "stage": "v2ecoli",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "survived",
+ "how": null,
+ "ran": 1180,
+ "failed": [],
+ "seconds": 414.2,
+ "github": false,
+ "skipped": [
+  [
+   "tests.test_browser_stores::test_a_zarr_store_opens_as_a_lineage_with_its_listeners_named",
+   "the xarray fixture is not in this checkout"
+  ],
+  [
+   "tests.test_browser_walk::test_the_front_page_shows_the_models_cards_and_each_opens",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_the_first_row_of_each_table_opens_its_page",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_a_page_is_named_in_its_tab_and_a_column_sorts_from_the_keyboard",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_search_finds_an_entry_by_its_name_and_opens_it",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_compartments_lists_each_one_and_a_number_opens_its_list_filtered_to_it",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_all_runs_opens_with_no_runs",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_a_recorded_run_opens_and_no_data_check_fails",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_with_the_run_every_card_opens",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_compare_groups_opens_and_offers_the_run_as_a_sample",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_the_reference_is_marked_on_its_variants_card_and_stays_with_it",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_the_cell_player_plays_the_recorded_run",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_every_page_fills_a_window_of_any_width",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_the_cards_of_every_view_stand_as_far_below_its_bar",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_a_comparisons_results_fill_a_window_of_any_width",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_the_cell_players_cards_fit_a_large_window",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_the_cell_player_draws_a_slice_of_the_cell_to_scale",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_the_slices_copies_of_a_place_part_as_the_forks_advance",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_following_a_protein_in_the_slice_draws_every_copy",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_the_schematic_names_each_place_on_the_chromosome_once_at_a_size_to_read",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_what_is_faded_behind_the_followed_still_says_what_it_is",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_nothing_of_the_cytoplasm_is_drawn_in_the_envelope_as_the_septum_closes",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_the_metabolic_network_shows_the_runs_fluxes",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_the_genome_page_puts_every_gene_where_the_models_table_does",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_the_genome_pages_box_finds_anything_with_a_place_on_the_genome",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_a_page_left_before_it_loaded_does_not_draw_over_the_next_one",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_a_second_click_on_the_genome_page_opens_what_the_first_one_picked",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_a_unit_on_the_genome_page_opens_its_genes_in_the_cell_player",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_the_genome_page_colours_genes_by_mrna_and_by_the_difference_between_two_runs",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_genes_that_share_a_unit_are_grouped_on_the_genome_page",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_a_molecule_named_on_a_process_card_opens_its_page_and_back_returns_to_the_time_step",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_metabolism_is_in_the_process_order_where_it_makes_and_uses_a_molecule_without_changing_its_count",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_one_box_follows_a_process_or_molecules_and_each_replaces_the_other",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_a_reaction_followed_marks_its_proteins_genes_on_the_chromosome",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_the_cell_player_follows_a_recorded_protein_or_complex[proteins]",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_the_cell_player_follows_a_recorded_protein_or_complex[complexes]",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_the_cell_player_follows_a_recorded_protein_or_complex[rnas]",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_the_cell_player_follows_several_side_by_side",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_a_recorded_molecule_shows_its_run_chart",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_the_largest_contributions_count_the_changed_molecules_and_filter_to_them",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_a_molecules_contributions_add_up_in_compare_variants_and_in_compare_with",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_each_answer_the_level_below_a_process_can_give_is_drawn",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_the_replicate_plot_shows_every_variants_name_in_full",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_a_process_opens_to_the_level_below_and_closes",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_a_cited_split_opens_at_its_contrast_with_its_process_open_and_marked",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_the_chat_reads_a_difference_split_by_process_and_its_buttons_open_it",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_the_chat_reads_a_parameter_and_its_buttons_open_its_page_and_where_it_is_used",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_an_answer_citing_which_processes_changed_a_molecule_opens_each_of_them",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_the_chat_says_when_two_runs_are_compared_and_the_page_is_redrawn_beside_it",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_the_chat_offers_the_models_and_says_which_one_answered",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_the_chat_says_what_to_set_up_when_this_computer_has_no_ai_for_it",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_every_control_has_a_name_and_every_text_enough_contrast[front page]",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_every_control_has_a_name_and_every_text_enough_contrast[a list]",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_every_control_has_a_name_and_every_text_enough_contrast[a molecule]",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_every_control_has_a_name_and_every_text_enough_contrast[Compare variants]",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_every_control_has_a_name_and_every_text_enough_contrast[the cell player]",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_a_card_opened_by_a_click_keeps_its_size_when_the_page_is_pinched",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_browser_walk::test_the_players_and_the_networks_drawings_stay_sharp_when_the_page_is_pinched",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_compare::test_v2ecoli_beside_viva_mgen",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout"
+  ],
+  [
+   "tests.test_conformance::test_viva_mgen_conforms",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_conformance::test_vecoli_conforms",
+   "set VECOLI_REPO and VECOLI_CACHE"
+  ],
+  [
+   "tests.test_metabolic_network::test_a_declared_network_names_its_cofactors_and_where_its_pathways_are_made[mgen]",
+   "mgen declares no metabolic network"
+  ],
+  [
+   "tests.test_metabolism_map::test_what_a_model_declares_for_the_metabolism_page_is_there_and_licensed[mgen]",
+   "mgen declares no metabolic maps"
+  ],
+  [
+   "tests.test_mgen_builders::test_every_gene_has_its_rna_and_every_mrna_its_protein",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_mgen_builders::test_every_complex_is_there_with_the_reaction_that_forms_it",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_mgen_builders::test_every_metabolic_reaction_of_the_network_is_there",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_mgen_builders::test_the_organism_is_the_models_own_word_for_it",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_mgen_builders::test_every_example_opens",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_mgen_builders::test_the_regulation_view_gives_no_value_the_model_does_not_have",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_mgen_recording::test_a_recording_of_viva_mgen_checks_every_bin_and_names_species_as_its_index",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_mgen_recording::test_viva_mgens_catalog_declares_its_measurements_and_their_writers",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout"
+  ],
+  [
+   "tests.test_mgen_recording::test_viva_mgens_pipeline_is_read_from_its_own_code",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout"
+  ],
+  [
+   "tests.test_parameter_links::test_a_table_file_on_github_opens_as_its_lines",
+   "needs node"
+  ],
+  [
+   "tests.test_player::test_what_a_model_declares_for_each_molecule_names_live_flags_counts_and_fields[mgen]",
+   "mgen declares no per-molecule output"
+  ],
+  [
+   "tests.test_stats::test_agrees_with_limma_as_inmoose_ports_it[False-False]",
+   "could not import 'inmoose.limma': No module named 'inmoose'"
+  ],
+  [
+   "tests.test_stats::test_agrees_with_limma_as_inmoose_ports_it[False-True]",
+   "could not import 'inmoose.limma': No module named 'inmoose'"
+  ],
+  [
+   "tests.test_stats::test_agrees_with_limma_as_inmoose_ports_it[True-False]",
+   "could not import 'inmoose.limma': No module named 'inmoose'"
+  ],
+  [
+   "tests.test_stats::test_agrees_with_limma_as_inmoose_ports_it[True-True]",
+   "could not import 'inmoose.limma': No module named 'inmoose'"
+  ],
+  [
+   "tests.test_workbench_plugin::test_the_chat_index_lists_them_as_reads",
+   "could not import 'pydantic_ai': No module named 'pydantic_ai'"
+  ]
+ ]
+}

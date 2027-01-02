@@ -1,0 +1,14 @@
+{
+ "id": "R036",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 937,
+ "failed": [
+  "tests.test_whole_cell_panels::test_compare_lists_every_declared_column_ticked_unless_its_panel_says_not[v2ecoli]"
+ ],
+ "seconds": 34.1,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

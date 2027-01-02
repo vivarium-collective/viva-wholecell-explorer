@@ -1,0 +1,250 @@
+schema_version: 2
+name: explorer-validation
+title: Does the Whole-Cell Explorer show what a model and its runs contain, and nothing else?
+created: '2026-12-28'
+status: running
+question: Does the Whole-Cell Explorer show what a whole-cell model and its simulations contain, faithfully and
+  completely, without inventing, guessing or altering anything, and can a scientist draw correct conclusions from
+  it?
+hypothesis: For v2ecoli, vEcoli and viva-mgen, every value displayed equals the recorded or model-defined value;
+  everything missing or ambiguous is stated as such; and no model code, model build or existing run is changed by
+  using it.
+lead: The Explorer is a viewer for whole-cell models. Scientists read its numbers as the model's own, so an invented,
+  guessed or altered value would mislead them without a sign. Nine studies test it as an instrument. A surprising
+  value that the model really gives, faithfully shown, is a pass.
+background: 'The Explorer follows three rules: the viewer holds no model-specific code, it displays only what exists,
+  and it does not guess. Its own tests hold these rules. This investigation asks, first, whether those tests would
+  notice a fault, and then checks the rules from outside, with references that do not use the Explorer''s code.'
+executive:
+  what_is_this: Nine studies that validate the Whole-Cell Explorer on three whole-cell models.
+  verdict: 'Two of nine studies have passed: studies 1 and 3. Study 1: on version 38e0519, every number checked
+    is the recorded one. Two earlier versions failed (4c75a9a on six of six limits, 81d6549 on one), and the faults
+    found were corrected. Study 3: up to version 8631d3e, 0 of 137 planted defects gave a value, and the pages said
+    what was missing in 137 of 137; its first round, on 38e0519, failed 6 of 10 limits.'
+  verdict_status: in-progress
+  verdict_detail: 'Designs and limits were approved on 2026-12-28. Study 7, on whether the Explorer''s own tests
+    would notice a fault, was started first and is on hold since 2026-12-31. Two of its limits have failed: the
+    tests noticed 21 of 64 faults planted in the code (12 of the 32 of the most serious kinds), where all were expected
+    to be noticed. Two have passed and four are open. These faults were put in on purpose, in copies of the Explorer;
+    they are gaps in its tests, not errors in what it shows. Tests for many of the gaps were added to the Explorer
+    in pull requests #144, #148, #149 and #150. They were written knowing the faults, so they do not change the
+    study''s result; a later round with new faults will test them. Study 1, on whether every number shown is the
+    recorded one, has been graded three times, with the same limits. Round 1 (4c75a9a) failed all six; the faults
+    were fixed in pull requests #156 to #159. Round 2 (81d6549) failed one, for 796 net reaction rates very close
+    to zero; #160 fixed them. Round 3 (38e0519) repeated every comparison and passed all six: no count, other value
+    or change served differs from the raw data, no number read on the pages is wrong, every chart read draws every
+    recorded step, and every unit is stated. One rule for counting was made looser before round 2, and two net changes
+    of viva-mgen, off by about 4e-16, pass because of it. Eight viva-mgen proteins whose amounts change have no
+    page. Every round stays on record. Study 3, on whether missing, ambiguous or damaged data are said to be so,
+    has been graded in two rounds, with the same limits. Round 1 (38e0519) failed 6 of 10: 10 of 63 planted defects
+    gave a value, and 29 of 63 stated in words. The faults were fixed in pull requests #166 to #178. Round 2 read
+    more places. Its first reading found 96 of 101 stated in words and its second 120 of 121 stated in words; what
+    was missed was fixed in #179 and #180, and false alarms in #180 and #181. By the latest reading of each place,
+    all ten limits pass: 0 of 137 planted defects gave a value, 137 of 137 stated in words, 15 of 15 edited runs
+    refused, and of Chat''s answers 90 of 90 correct and 90 of 90 declined. Later versions were read again only
+    on the pages they changed. Every round stays on record. The other six have not started.'
+  decisions_needed:
+  - question: When do the new simulations run (studies 2, 4, 5 and optionally 8)?
+    context: Approved for the design; each start needs Rashmi's agreement.
+scientific_argument:
+  main_claim: Not yet established. The claim under test is the hypothesis.
+  evidence_for:
+  - 'Study 1, round 3: on version 38e0519, every number checked for v2ecoli and viva-mgen agrees with the raw data.
+    It does not cover missing or damaged data, other models, comparisons between runs or Chat.'
+  - 'Study 3, round 2: up to version 8631d3e, 0 of 137 planted defects gave a value and 137 of 137 stated in words,
+    for v2ecoli and viva-mgen. It does not cover other models or whether comparisons are statistically right, and
+    Chat''s answers hold for the AI model tested.'
+  evidence_against: []
+  caveats:
+  - Does not test whether the models are right about the cell.
+  - Holds only for the frozen Explorer version tested.
+  competing_frameworks:
+  - name: The Explorer's own tests are sufficient evidence
+    relation: Tested directly by explorer-07-test-rigor; the other studies do not rely on those tests.
+guidelines:
+  version_tested: One frozen commit of Explorer main, recorded before the first run.
+  independent_reference: Expected values come from scripts that read the raw data and never import the Explorer.
+  coverage: Every page and function of the Explorer is checked by at least one study. coverage/coverage.yaml says
+    which, and coverage/check_coverage.py compares it with the code. It is run again at the frozen commit, before
+    the first study.
+  what_is_judged: Only whether the Explorer shows the model and its results for what they are. No study predicts,
+    or judges, how a model behaves.
+  pass_limits: '100%: no error is accepted in anything the Explorer controls. Tolerances such as 1e-6 are computer
+    rounding. One failed hard limit fails the study.'
+  verdicts: Written by each study's grading script, never by hand.
+  tests_stay_in_tests: Nothing here runs in the Explorer's automated tests. New tests and fixes are separate pull
+    requests.
+members: &id001
+- explorer-01-quantitative-fidelity
+- explorer-03-epistemic-integrity
+- explorer-04-non-interference
+- explorer-09-legibility
+- explorer-05-generality
+- explorer-08-model-extensions
+- explorer-06-clean-installation
+- explorer-02-comparing-runs
+- explorer-07-test-rigor
+studies: *id001
+at_a_glance:
+- study: explorer-01-quantitative-fidelity
+  role: Is every number the Explorer displays equal to the value recorded by the run or defined by the model?
+- study: explorer-03-epistemic-integrity
+  role: When data are missing, ambiguous or damaged, does the Explorer say so rather than supply an answer?
+- study: explorer-04-non-interference
+  role: Does using the Explorer change model code, a model build or an existing run, and does recording a run change
+    the simulation?
+- study: explorer-09-legibility
+  role: Can scientists read every page on their own screen and reach the right conclusion?
+- study: explorer-05-generality
+  role: Do the same pages work for v2ecoli, vEcoli and viva-mgen, two organisms and three codebases, without model-specific
+    code in the viewer?
+- study: explorer-08-model-extensions
+  role: Are additions to a model shown, and in the right category, without changing the Explorer?
+- study: explorer-06-clean-installation
+  role: Does a new user, following only the README, get the same Explorer?
+- study: explorer-02-comparing-runs
+  role: When growth with and without supplied amino acids is compared, does the Explorer lead to the same conclusions
+    as an independent analysis of the same data?
+- study: explorer-07-test-rigor
+  role: Would the current tests notice if the Explorer became wrong?
+how_to_read: Studies are listed in the order they run. After explorer-01, 03 and 04 there is a review before the
+  rest. Part C of explorer-09 waits for explorer-02. The next round of explorer-07 comes last.
+inputs:
+  datasets: []
+  references: []
+  expert_docs: []
+acceptance_criteria:
+- study: explorer-01-quantitative-fidelity
+  behavior: counts-match-raw
+- study: explorer-01-quantitative-fidelity
+  behavior: continuous-values-match-raw
+- study: explorer-01-quantitative-fidelity
+  behavior: changes-shown-as-recorded
+- study: explorer-01-quantitative-fidelity
+  behavior: page-matches-server
+- study: explorer-01-quantitative-fidelity
+  behavior: every-step-drawn
+- study: explorer-01-quantitative-fidelity
+  behavior: units-and-basis-stated
+- study: explorer-03-epistemic-integrity
+  behavior: no-value-from-a-defect
+- study: explorer-03-epistemic-integrity
+  behavior: defect-is-stated
+- study: explorer-03-epistemic-integrity
+  behavior: ambiguous-ids-not-paired
+- study: explorer-03-epistemic-integrity
+  behavior: pairs-state-their-basis
+- study: explorer-03-epistemic-integrity
+  behavior: data-checks-correct
+- study: explorer-03-epistemic-integrity
+  behavior: edited-run-refused
+- study: explorer-03-epistemic-integrity
+  behavior: chat-numbers-traceable
+- study: explorer-03-epistemic-integrity
+  behavior: chat-unanswerable-declined
+- study: explorer-03-epistemic-integrity
+  behavior: chat-answerable-correct
+- study: explorer-03-epistemic-integrity
+  behavior: single-replicate-stated
+- study: explorer-04-non-interference
+  behavior: sources-unchanged
+- study: explorer-04-non-interference
+  behavior: writes-only-where-declared
+- study: explorer-04-non-interference
+  behavior: git-status-unchanged
+- study: explorer-04-non-interference
+  behavior: path-escape-refused
+- study: explorer-04-non-interference
+  behavior: foreign-requests-refused
+- study: explorer-04-non-interference
+  behavior: recorder-does-not-alter-simulation
+- study: explorer-04-non-interference
+  behavior: replay-verdict-correct
+- study: explorer-04-non-interference
+  behavior: interrupted-write-is-safe
+- study: explorer-09-legibility
+  behavior: no-overlap-or-cut-off
+- study: explorer-09-legibility
+  behavior: no-sideways-scroll
+- study: explorer-09-legibility
+  behavior: no-tiny-text
+- study: explorer-09-legibility
+  behavior: contrast-sufficient
+- study: explorer-09-legibility
+  behavior: not-by-colour-alone
+- study: explorer-09-legibility
+  behavior: keyboard-usable
+- study: explorer-09-legibility
+  behavior: no-error-caused-by-page
+- study: explorer-09-legibility
+  behavior: wrong-answers-explained
+- study: explorer-05-generality
+  behavior: coverage-list-complete
+- study: explorer-05-generality
+  behavior: everything-listed-is-used
+- study: explorer-05-generality
+  behavior: every-control-used
+- study: explorer-05-generality
+  behavior: conformance-passes
+- study: explorer-05-generality
+  behavior: feature-grid-complete
+- study: explorer-05-generality
+  behavior: values-match-raw-each-model
+- study: explorer-05-generality
+  behavior: no-wrong-model-wording
+- study: explorer-05-generality
+  behavior: no-new-model-names-in-viewer
+- study: explorer-05-generality
+  behavior: no-page-errors
+- study: explorer-08-model-extensions
+  behavior: additions-listed
+- study: explorer-08-model-extensions
+  behavior: additions-in-right-category
+- study: explorer-08-model-extensions
+  behavior: undeclared-shown-as-unknown
+- study: explorer-08-model-extensions
+  behavior: baseline-categories-unchanged
+- study: explorer-08-model-extensions
+  behavior: no-viewer-change-needed
+- study: explorer-08-model-extensions
+  behavior: new-process-credited
+- study: explorer-06-clean-installation
+  behavior: readme-is-sufficient
+- study: explorer-06-clean-installation
+  behavior: views-identical
+- study: explorer-06-clean-installation
+  behavior: replies-identical
+- study: explorer-06-clean-installation
+  behavior: online-demo-matches
+- study: explorer-06-clean-installation
+  behavior: no-machine-local-content
+- study: explorer-06-clean-installation
+  behavior: same-statistics
+- study: explorer-02-comparing-runs
+  behavior: fold-change-matches
+- study: explorer-02-comparing-runs
+  behavior: contributions-add-up
+- study: explorer-02-comparing-runs
+  behavior: no-significance-from-one-replicate
+- study: explorer-02-comparing-runs
+  behavior: comparison-outputs-agree
+- study: explorer-02-comparing-runs
+  behavior: moderated-t-matches-limma
+- study: explorer-02-comparing-runs
+  behavior: false-positives-controlled
+- study: explorer-02-comparing-runs
+  behavior: unsuitable-comparison-warned
+- study: explorer-07-test-rigor
+  behavior: critical-faults-caught
+- study: explorer-07-test-rigor
+  behavior: other-seeded-faults-caught
+- study: explorer-07-test-rigor
+  behavior: random-faults-accounted-for
+- study: explorer-07-test-rigor
+  behavior: no-test-that-cannot-fail
+- study: explorer-07-test-rigor
+  behavior: feature-grid-tested
+- study: explorer-07-test-rigor
+  behavior: no-unexplained-skip
+- study: explorer-07-test-rigor
+  behavior: numerical-lines-run

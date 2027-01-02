@@ -1,0 +1,14 @@
+{
+ "id": "T328",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 639,
+ "failed": [
+  "tests.test_metabolic_network::test_without_a_pathway_list_each_group_of_linked_reactions_is_a_section_of_its_own"
+ ],
+ "seconds": 20.7,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

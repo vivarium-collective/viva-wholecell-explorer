@@ -1,0 +1,511 @@
+{
+ "run": "basal_s0",
+ "model": "v2ecoli",
+ "parts": [
+  "expression"
+ ],
+ "checks": [
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "mean mRNA of each gene",
+   "against": "the model's own output",
+   "compared": 4345,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "protein constants: half-life",
+   "against": "the model's own output",
+   "compared": 4309,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "protein constants: length",
+   "against": "the model's own output",
+   "compared": 4309,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "protein constants: translation efficiency",
+   "against": "the model's own output",
+   "compared": 4309,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "counts-match-raw",
+   "quantity": "protein in all its forms: first and last",
+   "against": "the model's own output",
+   "compared": 8618,
+   "wrong": 59,
+   "blank": 0,
+   "largest_relative_difference": 0.000575690174015439,
+   "examples": [
+    {
+     "where": "EG10236-MONOMER, value 1",
+     "shown": 1906.0,
+     "raw": 1907.0
+    },
+    {
+     "where": "EG10864-MONOMER, value 1",
+     "shown": 40164.0,
+     "raw": 40169.0
+    },
+    {
+     "where": "EG10865-MONOMER, value 1",
+     "shown": 43925.0,
+     "raw": 43937.0
+    },
+    {
+     "where": "EG10866-MONOMER, value 1",
+     "shown": 46257.0,
+     "raw": 46262.0
+    },
+    {
+     "where": "EG10867-MONOMER, value 1",
+     "shown": 47123.0,
+     "raw": 47132.0
+    },
+    {
+     "where": "EG10868-MONOMER, value 1",
+     "shown": 47897.0,
+     "raw": 47905.0
+    },
+    {
+     "where": "EG10869-MONOMER, value 1",
+     "shown": 44041.0,
+     "raw": 44050.0
+    },
+    {
+     "where": "EG10870-MONOMER, value 1",
+     "shown": 53218.0,
+     "raw": 53220.0
+    },
+    {
+     "where": "EG10871-MONOMER, value 1",
+     "shown": 39812.0,
+     "raw": 39821.0
+    },
+    {
+     "where": "EG10872-MONOMER, value 1",
+     "shown": 38159.0,
+     "raw": 38167.0
+    },
+    {
+     "where": "EG10873-MONOMER, value 1",
+     "shown": 168298.0,
+     "raw": 168329.0
+    },
+    {
+     "where": "EG10874-MONOMER, value 1",
+     "shown": 38388.0,
+     "raw": 38399.0
+    },
+    {
+     "where": "EG10875-MONOMER, value 1",
+     "shown": 44682.0,
+     "raw": 44689.0
+    },
+    {
+     "where": "EG10876-MONOMER, value 1",
+     "shown": 44396.0,
+     "raw": 44403.0
+    },
+    {
+     "where": "EG10877-MONOMER, value 1",
+     "shown": 43751.0,
+     "raw": 43757.0
+    },
+    {
+     "where": "EG10878-MONOMER, value 1",
+     "shown": 38372.0,
+     "raw": 38380.0
+    },
+    {
+     "where": "EG10879-MONOMER, value 1",
+     "shown": 42274.0,
+     "raw": 42286.0
+    },
+    {
+     "where": "EG10880-MONOMER, value 1",
+     "shown": 37291.0,
+     "raw": 37299.0
+    },
+    {
+     "where": "EG10881-MONOMER, value 1",
+     "shown": 39717.0,
+     "raw": 39724.0
+    },
+    {
+     "where": "EG10882-MONOMER, value 1",
+     "shown": 42629.0,
+     "raw": 42635.0
+    },
+    {
+     "where": "EG10883-MONOMER, value 1",
+     "shown": 44694.0,
+     "raw": 44702.0
+    },
+    {
+     "where": "EG10884-MONOMER, value 1",
+     "shown": 47477.0,
+     "raw": 47491.0
+    },
+    {
+     "where": "EG10885-MONOMER, value 1",
+     "shown": 44270.0,
+     "raw": 44273.0
+    },
+    {
+     "where": "EG10886-MONOMER, value 1",
+     "shown": 56960.0,
+     "raw": 56983.0
+    },
+    {
+     "where": "EG10887-MONOMER, value 1",
+     "shown": 46908.0,
+     "raw": 46916.0
+    },
+    {
+     "where": "EG10888-MONOMER, value 1",
+     "shown": 49015.0,
+     "raw": 49024.0
+    },
+    {
+     "where": "EG10889-MONOMER, value 1",
+     "shown": 38193.0,
+     "raw": 38215.0
+    },
+    {
+     "where": "EG10890-MONOMER, value 1",
+     "shown": 82791.0,
+     "raw": 82824.0
+    },
+    {
+     "where": "EG10891-MONOMER, value 1",
+     "shown": 43074.0,
+     "raw": 43098.0
+    },
+    {
+     "where": "EG10892-MONOMER, value 1",
+     "shown": 40794.0,
+     "raw": 40808.0
+    },
+    {
+     "where": "EG10893-MONOMER, value 1",
+     "shown": 15306.0,
+     "raw": 15308.0
+    },
+    {
+     "where": "EG10900-MONOMER, value 1",
+     "shown": 39304.0,
+     "raw": 39314.0
+    },
+    {
+     "where": "EG10901-MONOMER, value 1",
+     "shown": 41646.0,
+     "raw": 41651.0
+    },
+    {
+     "where": "EG10902-MONOMER, value 1",
+     "shown": 41722.0,
+     "raw": 41727.0
+    },
+    {
+     "where": "EG10903-MONOMER, value 1",
+     "shown": 41517.0,
+     "raw": 41524.0
+    },
+    {
+     "where": "EG10904-MONOMER, value 1",
+     "shown": 43846.0,
+     "raw": 43853.0
+    },
+    {
+     "where": "EG10905-MONOMER, value 1",
+     "shown": 71157.0,
+     "raw": 71162.0
+    },
+    {
+     "where": "EG10906-MONOMER, value 1",
+     "shown": 51541.0,
+     "raw": 51549.0
+    },
+    {
+     "where": "EG10907-MONOMER, value 1",
+     "shown": 44963.0,
+     "raw": 44976.0
+    },
+    {
+     "where": "EG10908-MONOMER, value 1",
+     "shown": 40903.0,
+     "raw": 40913.0
+    }
+   ]
+  },
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "protein in all its forms: mean",
+   "against": "the model's own output",
+   "compared": 4309,
+   "wrong": 65,
+   "blank": 0,
+   "largest_relative_difference": 0.0001532003016115745,
+   "examples": [
+    {
+     "where": "EG10236-MONOMER",
+     "shown": 1574.596359319351,
+     "raw": 1574.7278481012659
+    },
+    {
+     "where": "EG10238-MONOMER",
+     "shown": 685.7127028096558,
+     "raw": 685.7337816455696
+    },
+    {
+     "where": "EG10239-MONOMER",
+     "shown": 9.85595567867036,
+     "raw": 9.856803797468354
+    },
+    {
+     "where": "EG10242-MONOMER",
+     "shown": 563.5429362880886,
+     "raw": 563.6269778481013
+    },
+    {
+     "where": "EG10243-MONOMER",
+     "shown": 391.39374752671154,
+     "raw": 391.4537183544304
+    },
+    {
+     "where": "EG10864-MONOMER",
+     "shown": 33003.15512465374,
+     "raw": 33005.98971518988
+    },
+    {
+     "where": "EG10865-MONOMER",
+     "shown": 34787.278195488725,
+     "raw": 34790.897547468354
+    },
+    {
+     "where": "EG10866-MONOMER",
+     "shown": 36476.483577364466,
+     "raw": 36480.354430379746
+    },
+    {
+     "where": "EG10867-MONOMER",
+     "shown": 37412.988523941436,
+     "raw": 37416.833069620254
+    },
+    {
+     "where": "EG10868-MONOMER",
+     "shown": 35999.112781954886,
+     "raw": 36003.82238924051
+    },
+    {
+     "where": "EG10869-MONOMER",
+     "shown": 32856.55836960823,
+     "raw": 32860.98615506329
+    },
+    {
+     "where": "EG10870-MONOMER",
+     "shown": 43829.57696873763,
+     "raw": 43833.29153481012
+    },
+    {
+     "where": "EG10871-MONOMER",
+     "shown": 31409.06212900673,
+     "raw": 31412.38963607595
+    },
+    {
+     "where": "EG10872-MONOMER",
+     "shown": 30616.35734072022,
+     "raw": 30619.34414556962
+    },
+    {
+     "where": "EG10873-MONOMER",
+     "shown": 136574.06450336368,
+     "raw": 136586.62579113923
+    },
+    {
+     "where": "EG10874-MONOMER",
+     "shown": 30880.092204194698,
+     "raw": 30883.066455696204
+    },
+    {
+     "where": "EG10875-MONOMER",
+     "shown": 32739.504155124654,
+     "raw": 32744.231012658227
+    },
+    {
+     "where": "EG10876-MONOMER",
+     "shown": 33319.04550850811,
+     "raw": 33323.429984177215
+    },
+    {
+     "where": "EG10877-MONOMER",
+     "shown": 35224.053027305104,
+     "raw": 35227.42840189873
+    },
+    {
+     "where": "EG10878-MONOMER",
+     "shown": 30359.630391768897,
+     "raw": 30362.803006329115
+    },
+    {
+     "where": "EG10879-MONOMER",
+     "shown": 31230.196675900275,
+     "raw": 31234.570015822785
+    },
+    {
+     "where": "EG10880-MONOMER",
+     "shown": 29588.692520775625,
+     "raw": 29591.742484177215
+    },
+    {
+     "where": "EG10881-MONOMER",
+     "shown": 30191.84606252473,
+     "raw": 30195.616693037973
+    },
+    {
+     "where": "EG10882-MONOMER",
+     "shown": 33852.08626830234,
+     "raw": 33855.5605221519
+    },
+    {
+     "where": "EG10883-MONOMER",
+     "shown": 35403.85912148793,
+     "raw": 35407.5371835443
+    },
+    {
+     "where": "EG10884-MONOMER",
+     "shown": 35273.69608231104,
+     "raw": 35278.52887658228
+    },
+    {
+     "where": "EG10885-MONOMER",
+     "shown": 33773.86584883261,
+     "raw": 33778.01898734177
+    },
+    {
+     "where": "EG10886-MONOMER",
+     "shown": 42798.74040364068,
+     "raw": 42804.351265822785
+    },
+    {
+     "where": "EG10887-MONOMER",
+     "shown": 38042.01780767709,
+     "raw": 38045.52808544304
+    },
+    {
+     "where": "EG10888-MONOMER",
+     "shown": 37455.95647012268,
+     "raw": 37460.53243670886
+    },
+    {
+     "where": "EG10889-MONOMER",
+     "shown": 30368.77206173328,
+     "raw": 30371.875791139242
+    },
+    {
+     "where": "EG10890-MONOMER",
+     "shown": 61789.811238622875,
+     "raw": 61798.131724683546
+    },
+    {
+     "where": "EG10891-MONOMER",
+     "shown": 32009.869014641867,
+     "raw": 32014.25514240506
+    },
+    {
+     "where": "EG10892-MONOMER",
+     "shown": 31642.793430945785,
+     "raw": 31646.41890822785
+    },
+    {
+     "where": "EG10893-MONOMER",
+     "shown": 12378.932330827067,
+     "raw": 12380.090981012658
+    },
+    {
+     "where": "EG10900-MONOMER",
+     "shown": 30304.092599920856,
+     "raw": 30307.65664556962
+    },
+    {
+     "where": "EG10901-MONOMER",
+     "shown": 31637.57894736842,
+     "raw": 31641.539952531646
+    },
+    {
+     "where": "EG10902-MONOMER",
+     "shown": 33182.59794222398,
+     "raw": 33185.97784810127
+    },
+    {
+     "where": "EG10903-MONOMER",
+     "shown": 32865.26394934705,
+     "raw": 32868.689082278484
+    },
+    {
+     "where": "EG10904-MONOMER",
+     "shown": 32750.88128215275,
+     "raw": 32755.272943037973
+    }
+   ]
+  },
+  {
+   "limit": "counts-match-raw",
+   "quantity": "translation initiations, total",
+   "against": "the model's own output",
+   "compared": 4309,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "ribosomes on its mRNA: mean",
+   "against": "the model's own output",
+   "compared": 4309,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "unit constants: half-life",
+   "against": "the model's own output",
+   "compared": 5198,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "unit constants: position from oriC",
+   "against": "the model's own output",
+   "compared": 5198,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  }
+ ]
+}

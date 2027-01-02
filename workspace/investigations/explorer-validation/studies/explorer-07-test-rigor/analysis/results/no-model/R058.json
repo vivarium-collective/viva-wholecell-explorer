@@ -1,0 +1,14 @@
+{
+ "id": "R058",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 583,
+ "failed": [
+  "tests.test_genome_page::test_a_stretch_is_given_by_its_two_ends_on_the_genome"
+ ],
+ "seconds": 20.4,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

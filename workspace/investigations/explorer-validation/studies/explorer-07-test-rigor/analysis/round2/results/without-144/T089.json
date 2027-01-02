@@ -1,0 +1,14 @@
+{
+ "id": "T089",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 711,
+ "failed": [
+  "tests.test_parameter_links::test_a_parameter_of_a_protein_or_unit_opens_it[protein_half_life-P2]"
+ ],
+ "seconds": 23.7,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

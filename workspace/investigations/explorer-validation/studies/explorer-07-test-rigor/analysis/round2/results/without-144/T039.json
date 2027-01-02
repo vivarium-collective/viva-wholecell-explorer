@@ -1,0 +1,14 @@
+{
+ "id": "T039",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 66,
+ "failed": [
+  "tests.test_browser_ask_routes::test_a_number_read_off_the_page_is_cited_and_checked_against_what_it_showed"
+ ],
+ "seconds": 11.3,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

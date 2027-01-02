@@ -1,0 +1,14 @@
+{
+ "id": "T290",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 729,
+ "failed": [
+  "tests.test_parquet_guard::test_a_distilled_output_with_its_own_summary_lists_its_generations"
+ ],
+ "seconds": 25.1,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

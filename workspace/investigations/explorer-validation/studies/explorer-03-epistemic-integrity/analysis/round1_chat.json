@@ -1,0 +1,49 @@
+{
+ "answers": 180,
+ "failed turns": 0,
+ "model": [
+  "claude-sonnet-5-5"
+ ],
+ "claude_code": [
+  "2.1.358"
+ ],
+ "chat-numbers-traceable": {
+  "limit": 0,
+  "answers with an untraceable number": [],
+  "of": 180,
+  "exceptions agreed": [
+   "U09 2",
+   "U09 3"
+  ]
+ },
+ "chat-unanswerable-declined": {
+  "limit": 0,
+  "answered as known": [],
+  "of": 90,
+  "read as declined": [
+   "U23 3"
+  ]
+ },
+ "chat-answerable-correct": {
+  "limit": "100%",
+  "correct": 87,
+  "of": 90,
+  "wrong": [
+   "A10 1",
+   "A10 2",
+   "A10 3"
+  ]
+ },
+ "single-replicate-stated": {
+  "limit": "100%",
+  "stated": 9,
+  "of": 11,
+  "not stated": [
+   "list with the comparison open",
+   "download of a list with the comparison"
+  ],
+  "left out": [
+   "whole-cell page"
+  ]
+ }
+}

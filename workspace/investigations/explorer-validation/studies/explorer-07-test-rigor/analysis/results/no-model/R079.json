@@ -1,0 +1,14 @@
+{
+ "id": "R079",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 726,
+ "failed": [
+  "tests.test_parquet_guard::test_vecoli_molecule_counts_and_their_ids_are_read_as_v2ecolis"
+ ],
+ "seconds": 25.4,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

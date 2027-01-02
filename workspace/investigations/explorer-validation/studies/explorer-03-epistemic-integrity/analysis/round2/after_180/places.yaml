@@ -1,0 +1,103 @@
+# After #180: 11 fresh places and the spot check, drawn by draw.py before any copy was damaged for them.
+fresh:
+  G19:
+    type: not replayed
+    page: browse
+    what: the mean flux
+    q: run=recorded:main_basal_seed2_10gen_reference:10
+    h: browse=reactions
+    generation: 10
+    item: null
+  G20:
+    type: not replayed
+    page: browse
+    what: initiations and synthesis probability
+    q: run=recorded:main_basal_seed2_10gen_reference:9
+    h: browse=tus
+    generation: 9
+    item: null
+  G21:
+    type: not replayed
+    page: browse
+    what: promoter-bound copies
+    q: run=recorded:main_basal_seed2_10gen_reference:9
+    h: browse=tfs
+    generation: 9
+    item: null
+  G22:
+    type: not replayed
+    page: browse
+    what: what each made and used
+    q: run=recorded:main_basal_seed2_10gen_reference:9
+    h: browse=processes
+    generation: 9
+    item: null
+  G23:
+    type: not replayed
+    page: browse
+    what: counts at start and end
+    q: run=recorded:main_basal_seed2_10gen_reference:10
+    h: browse=unique
+    generation: 10
+    item: null
+  G24:
+    type: not replayed
+    page: browse
+    what: total of a protein counted only in part
+    q: run=recorded:main_basal_seed2_10gen_reference:10
+    h: browse=proteins
+    generation: 10
+    item: EG50002-MONOMER
+  G25:
+    type: not replayed
+    page: process
+    what: what the process did
+    q: run=recorded:main_basal_seed2_10gen_reference:7
+    h: id=process:agents/0/ecoli-transcript-elongation_requester
+    generation: 7
+    item: process:agents/0/ecoli-transcript-elongation_requester
+  C15:
+    type: column removed
+    page: browse
+    what: reaction fluxes
+    q: run=basal_s0
+    h: browse=metabolites
+    column: listeners__fba_results__reaction_fluxes
+  C16:
+    type: column removed
+    page: measure
+    what: the medium's name
+    q: run=basal_s0
+    h: measure
+    column: listeners__fba_results__media_id
+  N19:
+    type: no value
+    page: listener
+    what: the medium's name
+    q: run=basal_s0
+    h: listener=fba_results
+    column: listeners__fba_results__media_id
+    seconds:
+    - 1261
+    - 1360
+  N20:
+    type: no value
+    page: process
+    what: the medium's name
+    q: run=basal_s0
+    h: id=process:agents/0/ecoli-metabolism
+    column: listeners__fba_results__media_id
+    seconds:
+    - 1261
+    - 1360
+spot_check:
+- D3
+- D6
+- G12
+- I14
+- M12
+- M14
+- N13
+- S13
+- S3
+- U1

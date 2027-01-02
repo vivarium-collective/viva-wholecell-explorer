@@ -1,0 +1,14 @@
+{
+ "id": "T435",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 799,
+ "failed": [
+  "tests.test_player::test_what_is_on_a_unit_is_counted_apart_from_what_only_may_be"
+ ],
+ "seconds": 22.1,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

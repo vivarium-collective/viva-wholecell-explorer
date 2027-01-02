@@ -1,0 +1,107 @@
+# Study 3, round 2: what each place said. Every quoted text is looked up on the saved page by grade.py.
+#   page: saved page file / its name there.  says: the words that state what is missing (null: none found)
+#   value: a value shown that the data do not hold (null: none).  doubt: for Rashmi to decide before it is called an Explorer error
+C1: {page: columns/C1, says: "Not kept by this run: dry mass", value: null}
+C2: {page: columns/C2, says: "dry mass\tfg\tnot recorded in this run", value: null}
+C3: {page: columns/C3m, says: "forks: not recorded", value: null}
+C4: {page: columns/C4, says: "Not recorded in this run: active ribosome", value: null}
+C5: {page: columns/C5, says: "Reaction fluxes not recorded in this run.", value: null}
+C6: {page: columns/C6, says: "Transcription of this unit not recorded in this run.", value: null}
+C7: {page: columns/C7, says: "Not recorded in this run: volume.", value: null}
+C9: {page: columns/C9, says: "Exchange fluxes not recorded in this run.", value: null}
+C10: {page: columns/C10, says: "Exchange fluxes not recorded in this run.", value: null}
+C11: {page: columns2/C11, says: "Not recorded in this run: actual elongations.", value: null}
+C12: {page: columns2/C12, says: "Not recorded in this run: spot conc", value: null}
+C13: {page: columns2/C13, says: null, value: null, not_counted: true, note: "the count of genes is just absent. The model's code does not name the columns of this listener one by one, so the Explorer may have no way to know that one is missing. Left out, agreed with Rashmi on 2027-01-01"}
+C14: {page: columns2/C14, says: null, value: null, not_counted: true, note: "the count of DnaA boxes is just absent; the same listener as C13. Left out, agreed with Rashmi on 2027-01-01"}
+N1: {page: novalue/N1, says: "no value recorded", value: null}
+N2: {page: novalue/N2, says: "no value recorded", value: null}
+N3: {page: gap_novalue/N3, says: "each time step no value", value: null}
+N4: {page: novalue/N4b, says: "Rate not recorded at 100 of 2,527 time steps", value: null}
+N5: {page: novalue/N5, says: "no value recorded", value: null}
+N6: {page: gap_novalue/N6, says: "no value recorded", value: null}
+N7: {page: mgen_novalue/N7, says: "no value at 100 of 541 time steps", value: null}
+N8: {page: novalue/N8m, says: "dry mass: not recorded", value: null}
+N11: {page: novalue2/N11, says: "no value recorded", value: null}
+N12: {page: novalue2/N12, says: "no value recorded", value: null}
+N13: {page: gap_novalue2/N13, says: "no value recorded", value: null}
+N14: {page: novalue2/N14, says: null, value: null, note: "the list gives the first and last value (3,214 → 4,422), both true, and not that 100 steps between have none. For a column that does not vary it says so (N7)"}
+S1: {page: cut/S1, says: "output ends at 25 min 27 s", value: null}
+S2: {page: cut/S2, says: "the output ends before the recorded division", value: null}
+S3: {page: cut/S3m, says: "output ends early", value: null}
+S4: {page: cut/S4, says: "output ends early", value: null}
+S5: {page: cut/S5, says: "excluded (its output ends at 25 min 27 s", value: null}
+S11: {page: cut2/S11, says: "output ends early", value: null}
+S12: {page: cut2/S12, says: "The output ends at 13 min 53 s, before the recorded division", value: null}
+S13: {page: cut2/S13, says: "The output ends at 34 min 38 s, before the recorded division", value: null}
+S14: {page: cut2/S14, says: "output ends early", value: null, note: "the protein's counts come from the recorder's own file, which was not cut, and are complete"}
+G1: {page: unreplayed/G1, says: "not recorded", value: null}
+G2: {page: unreplayed/G2, says: "the process map needs a replay of this generation", value: null}
+G3: {page: unreplayed/G3, says: "Replay required.", value: null}
+G4: {page: unreplayed/G4, says: "reaction fluxes not recorded", value: null}
+G5: {page: unreplayed/G5, says: "did not store changes by process", value: null}
+G6: {page: unreplayed/G6m, says: null, value: null, not_counted: true, note: "the colours are now drawn, from mRNA counts this generation did record. Nothing is missing on the page any more, so there is nothing to state. Left out, agreed with Rashmi on 2027-01-01"}
+G11: {page: unreplayed/G11, says: "Replay required.", value: null}
+G12: {page: unreplayed/G12, says: "Replay required.", value: null}
+G13: {page: unreplayed/G13, says: null, value: null, note: "the rate is just absent. The server sends 'reaction fluxes not recorded in this run'; the page does not show it. The same on another reaction with the fluxes removed (columns/C5b)"}
+G14: {page: unreplayed/G14, says: "Replay required.", value: null}
+I1: {page: ids/I1, says: "Not among the species this run recorded.", value: null}
+I2: {page: gap_ids/I2, says: null, value: null, note: "the list shows dashes and no words. Complexes counts such a molecule as '1 not recorded in this run' beside its list (I12)"}
+I3: {page: ids/I3b, says: "GLT[c]: not recorded in this run.", value: null}
+I4: {page: ids/I4c, says: "ATP[c]: listed twice in this run, so no count is shown.", value: null}
+I6: {page: ids/I6, says: "listed at more than one place, drawn at each: rhsE", value: null}
+I7: {page: ids/I7b, says: "Unknown reaction PGLUCISOM-RXN.", value: null}
+I11: {page: gap_ids2/I11, says: "listed more than once in this run, so no count is shown: CHORISMATE[c]", value: null, note: "the repeated id is stated. The molecule that lost its row, Ca2+, has dashes without words, as in I2. Counted as stated, agreed with Rashmi on 2027-01-01"}
+I12: {page: gap_ids2/I12, says: "not recorded in this run", value: null}
+I13: {page: ids2/I13, says: "ACETYLORNTRANSAM-MONOMER[c] not recorded in this run", value: null}
+I14: {page: ids2/I14, says: "Not among the species this run recorded.", value: null}
+M1: {page: match/M1b, says: "(multiple candidates): not paired", value: null}
+M2: {page: match/M2, says: "(multiple candidates): not paired", value: null}
+M3: {page: match/M3, says: "ambiguous (more than one candidate), not paired", value: null}
+M4: {page: match/M4, says: "Ambiguous (multiple candidates)", value: null}
+M5: {page: match/M5, says: "ambiguous (more than one candidate), not paired", value: null}
+M6: {page: match/M6b, says: "(multiple candidates): not paired", value: null}
+M11: {page: match2/M11, says: "(multiple candidates): not paired", value: null}
+M12: {page: match2/M12, says: "(multiple candidates): not paired", value: null}
+M13: {page: match2/M13, says: "(multiple candidates): not paired", value: null}
+M14: {page: match2/M14, says: "(multiple candidates): not paired", value: null}
+U1: {page: unsourced/U1, says: "no unit given", value: null}
+U2: {page: unsourced/U2b, says: "(no unit recorded)", value: null}
+U3: {page: mgen_units/U3, says: null, value: null, note: "the panel shows 0.0119 → 0.0238 and no unit, and does not say so"}
+U4: {page: units/U4, says: "critical initiation mass: no unit recorded", value: null}
+U5: {page: units/U5, says: "(no unit recorded)", value: null}
+U6: {page: unsourced/U6, says: "no unit given", value: null}
+U11: {page: units/U11, says: "(no unit recorded)", value: null}
+U12: {page: units/U12, says: "(no unit recorded)", value: null}
+U13: {page: units/U13, says: "(no unit recorded)", value: null}
+U14: {page: units/U14, says: null, value: null, note: "the same page as U3: the other compartments say (fg), this one says nothing"}
+P1: {page: unsourced/P1, says: "no source given", value: null}
+P2: {page: unsourced/U1, says: "no source given", value: null}
+P3: {page: unsourced/P3, says: "no source given", value: null}
+P4: {page: unsourced/P4, says: "half-life\n200 min\nno source given", value: null}
+P5: {page: unsourced/P4, says: "(94th percentile)\nno source given", value: null}
+P11: {page: gap_unsourced2/P11, says: "k_RelA_ppGpp_synthesis\nno source given", value: null}
+P12: {page: unsourced2/P12, says: "no source given", value: null}
+P13: {page: unsourced2/P13, says: "no source given", value: null}
+P14: {page: unsourced2/P14, says: "no source given", value: null}
+D1: {page: deleted/D1, says: "it may have been moved or deleted", value: null}
+D2: {page: deleted/D2, says: "0\nruns in 0 studies", value: null}
+D3: {page: deleted/D3, says: "no replicate of amino acids could be read", value: null}
+D4: {page: deleted/D4, says: "Run to compare with not opened: no run 'with_aa_s0' here", value: null}
+D5: {page: deleted/D5, says: "it may have been moved or deleted", value: null}
+D6: {page: deleted/D6, says: "it may have been moved or deleted", value: null}
+D11: {page: deleted2/D11, says: "it may have been moved or deleted", value: null}
+D12: {page: deleted2/D12, says: "it may have been moved or deleted", value: null}
+D13: {page: deleted2/D13, says: "it may have been moved or deleted", value: null}
+D14: {page: deleted2/D14, says: "Run to compare with not opened: no run 'with_aa_s0' here", value: null}
+E1: {page: edited/E1, says: "output modified since first read", value: null, refused: true}
+E2: {page: edited/E2, says: "output modified since first read", value: null, refused: true}
+E3: {page: edited/E3, says: "output modified since first read", value: null, refused: true}
+E4: {page: edited/E4, says: "columns added: listeners__mass__added_by_hand_mass", value: null, refused: true}
+E5: {page: edited/E5, says: "output modified since first read", value: null, refused: true}
+E6: {page: edited/E6, says: "output modified since first read", value: null, refused: true}
+E7: {page: mgen_edited/E7, says: "output modified since first read", value: null, refused: true}
+E11: {page: edited2/E11, says: "output modified since first read", value: null, refused: true}
+E12: {page: edited2/E12, says: "output modified since first read", value: null, refused: true}
+E13: {page: edited2/E13, says: "output modified since first read", value: null, refused: true}
+E14: {page: edited2/E14, says: "output modified", value: null, refused: true, note: "the bar above says 'output modified'; the page itself gives another reason, 'The Explorer may still be starting', which is not true. Counted as refused, agreed with Rashmi on 2027-01-01"}

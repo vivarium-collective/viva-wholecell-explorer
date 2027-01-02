@@ -1,0 +1,14 @@
+{
+ "id": "S28",
+ "stage": "viva-mgen",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 23,
+ "failed": [
+  "tests.test_browser_walk::test_the_whole_genome_and_the_close_up_share_their_width_by_a_handle"
+ ],
+ "seconds": 197.3,
+ "github": true,
+ "confirmed": "the whole stage failed again in the same way"
+}

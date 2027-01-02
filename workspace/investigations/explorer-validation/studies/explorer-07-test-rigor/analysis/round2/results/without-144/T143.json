@@ -1,0 +1,14 @@
+{
+ "id": "T143",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 910,
+ "failed": [
+  "tests.test_totals::test_fewer_generations_of_a_lineage_just_read_come_from_its_values_not_its_files"
+ ],
+ "seconds": 38.1,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

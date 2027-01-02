@@ -1,0 +1,227 @@
+{
+ "run": "with_aa_s0",
+ "model": "v2ecoli",
+ "parts": [
+  "molecules"
+ ],
+ "checks": [
+  {
+   "limit": "counts-match-raw",
+   "quantity": "molecules, every step",
+   "against": "the model's own output",
+   "compared": 16950723,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": [],
+   "not_answered": 0,
+   "not_answered_examples": []
+  },
+  {
+   "limit": "counts-match-raw",
+   "quantity": "molecules, starting state",
+   "against": "the model's own output",
+   "compared": 13421,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "counts-match-raw",
+   "quantity": "molecules, time of every step",
+   "against": "the model's own output",
+   "compared": 16964144,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "every-step-drawn",
+   "quantity": "molecules",
+   "against": "the model's own output",
+   "compared": 16950723,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "changes-shown-as-recorded",
+   "quantity": "net change over the run",
+   "against": "the model's own output",
+   "compared": 13421,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "changes-shown-as-recorded",
+   "quantity": "recorded changes add up, step by step",
+   "against": "the model's own output",
+   "compared": 16937302,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "changes-shown-as-recorded",
+   "quantity": "by process: made",
+   "against": "the recorder's file",
+   "compared": 8525,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "changes-shown-as-recorded",
+   "quantity": "by process: used",
+   "against": "the recorder's file",
+   "compared": 8525,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "changes-shown-as-recorded",
+   "quantity": "by process: net",
+   "against": "the recorder's file",
+   "compared": 8525,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "changes-shown-as-recorded",
+   "quantity": "by process: active_ticks",
+   "against": "the recorder's file",
+   "compared": 8525,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "changes-shown-as-recorded",
+   "quantity": "change in each time window",
+   "against": "the model's own output",
+   "compared": 274050,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "counts-match-raw",
+   "quantity": "transcripts of each unit: count",
+   "against": "the model's own output",
+   "compared": 3662700,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "counts-match-raw",
+   "quantity": "transcripts of each unit: full",
+   "against": "the model's own output",
+   "compared": 3662700,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "counts-match-raw",
+   "quantity": "transcripts of each unit: partial",
+   "against": "the model's own output",
+   "compared": 3662700,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "counts-match-raw",
+   "quantity": "molecules tracked one by one",
+   "against": "the model's own output",
+   "compared": 13882,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "every-step-drawn",
+   "quantity": "molecules tracked one by one",
+   "against": "the model's own output",
+   "compared": 13893,
+   "wrong": 11,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": [
+    {
+     "where": "active_RNAP",
+     "shown": "left out: [1262.0], added: []",
+     "raw": "1263 steps"
+    },
+    {
+     "where": "RNA",
+     "shown": "left out: [1262.0], added: []",
+     "raw": "1263 steps"
+    },
+    {
+     "where": "active_ribosome",
+     "shown": "left out: [1262.0], added: []",
+     "raw": "1263 steps"
+    },
+    {
+     "where": "full_chromosome",
+     "shown": "left out: [1262.0], added: []",
+     "raw": "1263 steps"
+    },
+    {
+     "where": "chromosome_domain",
+     "shown": "left out: [1262.0], added: []",
+     "raw": "1263 steps"
+    },
+    {
+     "where": "active_replisome",
+     "shown": "left out: [1262.0], added: []",
+     "raw": "1263 steps"
+    },
+    {
+     "where": "oriC",
+     "shown": "left out: [1262.0], added: []",
+     "raw": "1263 steps"
+    },
+    {
+     "where": "promoter",
+     "shown": "left out: [1262.0], added: []",
+     "raw": "1263 steps"
+    },
+    {
+     "where": "gene",
+     "shown": "left out: [1262.0], added: []",
+     "raw": "1263 steps"
+    },
+    {
+     "where": "chromosomal_segment",
+     "shown": "left out: [1262.0], added: []",
+     "raw": "1263 steps"
+    },
+    {
+     "where": "DnaA_box",
+     "shown": "left out: [1262.0], added: []",
+     "raw": "1263 steps"
+    }
+   ]
+  }
+ ]
+}

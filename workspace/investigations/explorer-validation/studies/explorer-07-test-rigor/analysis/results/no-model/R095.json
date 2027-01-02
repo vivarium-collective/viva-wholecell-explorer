@@ -1,0 +1,14 @@
+{
+ "id": "R095",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 762,
+ "failed": [
+  "tests.test_player::test_net_events_from_the_listeners_rates_agree_and_the_inseparable_ones_are_not_recorded[1.0]"
+ ],
+ "seconds": 22.6,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

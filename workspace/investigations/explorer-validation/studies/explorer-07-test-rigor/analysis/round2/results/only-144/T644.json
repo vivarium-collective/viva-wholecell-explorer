@@ -1,0 +1,14 @@
+{
+ "id": "T644",
+ "stage": "only-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 34,
+ "failed": [
+  "tests.test_right_values::test_the_doubling_time_is_the_time_the_mass_takes_to_double"
+ ],
+ "seconds": 7.2,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

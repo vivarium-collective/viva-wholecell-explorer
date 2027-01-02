@@ -1,0 +1,238 @@
+schema_version: 4
+name: explorer-06-clean-installation
+title: Reproducibility on a clean installation
+investigation: explorer-validation
+created: '2026-12-28'
+kind: confirmatory
+topic: software validation
+status: planned
+phase: Design
+design_status: approved
+implementation_status: not_started
+simulation_status: not_run
+evaluation_status: not_evaluated
+gate_status: pending
+execution_status: planned
+expert_review_status: approved
+confidence: Planned
+question: Does a new user, following only the README, get the same Explorer?
+hypothesis: The same model build and Explorer commit give the same content on any machine.
+purpose:
+  question: Does a new user, following only the README, get the same Explorer?
+  mechanism: Two installations from nothing (new environment, empty home folder, no locally made lists), on macOS
+    and on Linux. Linux uses viva-mgen, whose repository is public.
+  expected_outcome: The same model build and Explorer commit give the same content on any machine.
+experiment: Two installations from nothing (new environment, empty home folder, no locally made lists), on macOS
+  and on Linux. Linux uses viva-mgen, whose repository is public.
+simulator:
+  package: v2ecoli
+  note: The models live in their own repositories, not in this one. The version used is recorded before the first
+    run.
+conditions:
+  baseline:
+    name: v2ecoli
+    composite: v2ecoli.composites.ecoli_baseline.ecoli_baseline
+    params: {}
+  variants:
+  - name: viva-mgen
+    composite: viva_mgen.composites.mgen.mycoplasma_genitalium
+    params: {}
+    description: The Explorer opened on viva-mgen.
+  model_settings:
+  - name: explorer_commit
+    value: 8631d3e6230418ea6675d92de56b417d5bc4acee
+    description: The frozen commit of Explorer main under test. It was 38e0519 until 2026-12-31, when study 3 found faults in it
+      (issues 163 to 165). Set on 2027-01-02, before any run of this study, to the corrected version that study 3 passed on.
+pipeline_gate:
+  prerequisites:
+  - study: explorer-05-generality
+    condition: ran
+units_and_time:
+  tick: as recorded by each model; no time conversion is made by the study
+  quantities:
+    counts: molecules per cell
+    differences: dimensionless, relative unless stated
+preregistered:
+  declared_before_runs: true
+  date: '2026-12-28'
+  thresholds:
+    readme-is-sufficient:
+      op: predicate
+      statement: 100%
+    views-identical:
+      op: predicate
+      statement: identical after removing dates and paths
+    replies-identical:
+      op: predicate
+      statement: 0 differences after the same clean-up
+    online-demo-matches:
+      op: predicate
+      statement: 0 differences beyond the demo's own bar and its links to pages not saved
+    no-machine-local-content:
+      op: predicate
+      statement: 0 cases
+    same-statistics:
+      op: predicate
+      statement: statistics agree to 1e-6 relative
+  criteria:
+  - test: readme-is-sufficient
+    prior: 'Expected if the hypothesis holds: 100%.'
+  - test: views-identical
+    prior: 'Expected if the hypothesis holds: identical after removing dates and paths.'
+  - test: replies-identical
+    prior: 'Expected if the hypothesis holds: 0 differences after the same clean-up.'
+  - test: online-demo-matches
+    prior: 'Expected if the hypothesis holds: 0 differences beyond the demo''s own bar and its links to pages not
+      saved.'
+  - test: no-machine-local-content
+    prior: 'Expected if the hypothesis holds: 0 cases.'
+  - test: same-statistics
+    prior: 'Expected if the hypothesis holds: statistics agree to 1e-6 relative.'
+  note: 'The form in which the limits are listed here was changed on 2026-12-31, before any run of this study: each
+    is now written exactly as in its test, as the workbench compares them. No limit was changed.'
+behavior_tests:
+- name: readme-is-sufficient
+  description: README steps completed with no undocumented step, on both systems
+  measure:
+    kind: derived
+    statistic: readme_is_sufficient
+    description: README steps completed with no undocumented step, on both systems
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if:
+    op: predicate
+    statement: 100%
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: views-identical
+  description: Model views, between installations
+  measure:
+    kind: derived
+    statistic: views_identical
+    description: Model views, between installations
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if:
+    op: predicate
+    statement: identical after removing dates and paths
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: replies-identical
+  description: 500 server replies, between installations
+  measure:
+    kind: derived
+    statistic: replies_identical
+    description: 500 server replies, between installations
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if:
+    op: predicate
+    statement: 0 differences after the same clean-up
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: online-demo-matches
+  description: Every page saved in the online demo against the Explorer it was saved from
+  measure:
+    kind: derived
+    statistic: online_demo_matches
+    description: Every page saved in the online demo against the Explorer it was saved from
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if:
+    op: predicate
+    statement: 0 differences beyond the demo's own bar and its links to pages not saved
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: no-machine-local-content
+  description: Content that depends on a file only one machine has
+  measure:
+    kind: derived
+    statistic: no_machine_local_content
+    description: Content that depends on a file only one machine has
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if:
+    op: predicate
+    statement: 0 cases
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: same-statistics
+  description: The same comparison opened on both
+  measure:
+    kind: derived
+    statistic: same_statistics
+    description: The same comparison opened on both
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if:
+    op: predicate
+    statement: statistics agree to 1e-6 relative
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+readouts:
+- name: readme_is_sufficient
+  description: README steps completed with no undocumented step, on both systems
+  source: derived by the grading script
+- name: views_identical
+  description: Model views, between installations
+  source: derived by the grading script
+- name: replies_identical
+  description: 500 server replies, between installations
+  source: derived by the grading script
+- name: online_demo_matches
+  description: Every page saved in the online demo against the Explorer it was saved from
+  source: derived by the grading script
+- name: no_machine_local_content
+  description: Content that depends on a file only one machine has
+  source: derived by the grading script
+- name: same_statistics
+  description: The same comparison opened on both
+  source: derived by the grading script
+visualizations:
+- name: 'PLANNED: Reproducibility on a clean installation'
+  status: planned
+  address: planned:explorer-06-clean-installation
+  config:
+    title: 'PLANNED: differences between installations by type of content'
+controls:
+  negative:
+  - name: negative-control
+    description: 'An installation with one view altered: the difference must be reported.'
+falsifiability: Any content that differs between two installations of the same version.
+simulation_set:
+- name: no-new-simulation
+  base_model: v2ecoli.composites.ecoli_baseline.ecoli_baseline
+  condition: Uses model builds and existing recordings.
+  applies_tests:
+  - readme-is-sufficient
+  - views-identical
+  - replies-identical
+  - online-demo-matches
+  - no-machine-local-content
+  - same-statistics
+  status: planned
+implementation_requirements:
+- title: Write the independent reference and the grading script in analysis/
+  status: open
+limitations:
+- Two systems, one of them with viva-mgen only.
+- 'Expected in advance to fail no-machine-local-content: names and colours of the metabolism network depend on a
+  list made on each machine. It will be recorded as a failure.'
+- 'Not yet run: no number here is a measurement.'
+conclusion_logic:
+  if_pass: 'The hypothesis holds for the version tested: The same model build and Explorer commit give the same
+    content on any machine.'
+  if_fail: The failure stays on record with the version that failed. The fix is a separate Explorer pull request
+    with its own test, and the whole study is repeated at a new frozen commit.

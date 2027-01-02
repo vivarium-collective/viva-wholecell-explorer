@@ -1,0 +1,14 @@
+{
+ "id": "T044",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 78,
+ "failed": [
+  "tests.test_browser_behaviour::test_the_words_say_how_a_molecule_differs_and_why_another_does_not"
+ ],
+ "seconds": 12.3,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

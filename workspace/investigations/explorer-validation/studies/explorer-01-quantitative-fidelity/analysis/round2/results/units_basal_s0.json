@@ -1,0 +1,209 @@
+{
+"run": "basal_s0",
+"model": "v2ecoli",
+"columns": [
+{
+"column": "listeners__mass__cell_mass",
+"unit": "fg",
+"found": true,
+"stated": true,
+"page_says": "cell mass (fg) 1,267 → 2,149 1,500 2,000 0 10 20 30 min fg"
+},
+{
+"column": "listeners__mass__cytosol_mass",
+"unit": "fg",
+"found": true,
+"stated": true,
+"page_says": "cytosol mass (fg) 1,210 → 2,055 1,500 2,000 0 10 20 30 min fg"
+},
+{
+"column": "listeners__mass__dna_mass",
+"unit": "fg",
+"found": true,
+"stated": true,
+"page_says": "dna mass (fg) 6.88 → 11.5 8 10 0 10 20 30 min fg"
+},
+{
+"column": "listeners__mass__dry_mass",
+"unit": "fg",
+"found": true,
+"stated": true,
+"page_says": "dry mass (fg) 380 → 645 400 500 600 0 10 20 30 min fg"
+},
+{
+"column": "listeners__mass__extracellular_mass",
+"unit": "fg",
+"found": true,
+"stated": true,
+"page_says": "extracellular mass (fg) 1.78 → 3.02 2 2.5 3 0 10 20 30 min fg"
+},
+{
+"column": "listeners__mass__flagellum_mass",
+"unit": "fg",
+"found": true,
+"stated": true,
+"page_says": "flagellum mass = 0 fg"
+},
+{
+"column": "listeners__mass__inner_membrane_mass",
+"unit": "fg",
+"found": true,
+"stated": true,
+"page_says": "inner membrane mass (fg) 12.8 → 21 15 20 0 10 20 30 min fg"
+},
+{
+"column": "listeners__mass__mRna_mass",
+"unit": "fg",
+"found": true,
+"stated": true,
+"page_says": "mRna mass (fg) 1.97 → 2.68 2 2.5 0 10 20 30 min fg"
+},
+{
+"column": "listeners__mass__membrane_mass",
+"unit": "fg",
+"found": true,
+"stated": true,
+"page_says": "membrane mass (fg) 7.67 → 12.5 8 10 12 0 10 20 30 min fg"
+},
+{
+"column": "listeners__mass__outer_membrane_mass",
+"unit": "fg",
+"found": true,
+"stated": true,
+"page_says": "outer membrane mass (fg) 15.3 → 26.5 15 20 25 0 10 20 30 min fg"
+},
+{
+"column": "listeners__mass__periplasm_mass",
+"unit": "fg",
+"found": true,
+"stated": true,
+"page_says": "periplasm mass (fg) 18.7 → 29.4 20 25 30 0 10 20 30 min fg"
+},
+{
+"column": "listeners__mass__pilus_mass",
+"unit": "fg",
+"found": true,
+"stated": true,
+"page_says": "pilus mass (fg) 0.0282 → 0.0322 0.028 0.03 0.032 0 10 20 30 min fg"
+},
+{
+"column": "listeners__mass__projection_mass",
+"unit": "fg",
+"found": true,
+"stated": true,
+"page_says": "projection mass (fg) 1.31 → 2 1.5 2 0 10 20 30 min fg"
+},
+{
+"column": "listeners__mass__protein_mass",
+"unit": "fg",
+"found": true,
+"stated": true,
+"page_says": "protein mass (fg) 183 → 320 200 300 0 10 20 30 min fg"
+},
+{
+"column": "listeners__mass__rRna_mass",
+"unit": "fg",
+"found": true,
+"stated": true,
+"page_says": "rRna mass (fg) 38.1 → 70.8 40 60 0 10 20 30 min fg"
+},
+{
+"column": "listeners__mass__rna_mass",
+"unit": "fg",
+"found": true,
+"stated": true,
+"page_says": "rna mass (fg) 47.6 → 87.1 60 80 0 10 20 30 min fg"
+},
+{
+"column": "listeners__mass__smallMolecule_mass",
+"unit": "fg",
+"found": true,
+"stated": true,
+"page_says": "smallMolecule mass (fg) 142 → 226 150 200 0 10 20 30 min fg"
+},
+{
+"column": "listeners__mass__tRna_mass",
+"unit": "fg",
+"found": true,
+"stated": true,
+"page_says": "tRna mass (fg) 6.88 → 13 7.5 10 12.5 0 10 20 30 min fg"
+},
+{
+"column": "listeners__mass__water_mass",
+"unit": "fg",
+"found": true,
+"stated": true,
+"page_says": "water mass (fg) 887 → 1,504 1,000 1,250 1,500 0 10 20 30 min fg"
+},
+{
+"column": "listeners__mass__volume",
+"unit": "fL",
+"found": true,
+"stated": true,
+"page_says": "volume (fL) 1.15 → 1.95 1.5 2 0 10 20 30 min fL"
+},
+{
+"column": "listeners__replication_data__critical_initiation_mass",
+"unit": "fg",
+"found": true,
+"stated": true,
+"page_says": "critical initiation mass is constant over this generation: 975 fg. critical initiation mass = 975 fg"
+},
+{
+"column": "listeners__enzyme_kinetics__counts_to_molar",
+"unit": "mM",
+"found": true,
+"stated": true,
+"page_says": "counts to molar (mM) 1 → 8.5e-7 0 0.5 1 0 10 20 30 min mM"
+},
+{
+"column": "listeners__fba_results__coefficient",
+"unit": "g*s/L",
+"found": true,
+"stated": true,
+"page_says": "coefficient (g·s/L) 0 → 330 Converts metabolism's fluxes to a per-gram-of-dry-cell basis: dry mass ÷ cell mass × cell density × time step length (g·s/L). 0 200 0 10 20 30 min g·s/L"
+},
+{
+"column": "listeners__ribosome_data__effective_elongation_rate",
+"unit": "aa/s",
+"found": true,
+"stated": true,
+"page_says": "effective elongation rate (aa/s) 18.2 → 16 Achieved elongation rate this time step (amino acids per active ribosome per second). 15 17.5 20 0 10 20 30 min aa/s"
+},
+{
+"column": "listeners__ribosome_data__process_elongation_rate",
+"unit": "aa/s",
+"found": true,
+"stated": true,
+"page_says": "process elongation rate (aa/s) 20 → 17.9 The elongation rate allowed this time step (amino acids per ribosome per second, set by the medium). The achieved rate is effective elongation rate. 17.5 20 22.5 0 10 20 30 min aa/s"
+},
+{
+"column": "listeners__growth_limits__ppgpp_conc",
+"unit": "µM",
+"found": true,
+"stated": true,
+"page_says": "ppgpp conc (µM) 49.2 → 66.4 40 60 80 0 10 20 30 min µM"
+},
+{
+"column": "listeners__growth_limits__rela_conc",
+"unit": "µM",
+"found": true,
+"stated": true,
+"page_says": "rela conc (µM) 0.14 → 0.0638 0.1 0 10 20 30 min µM"
+},
+{
+"column": "listeners__growth_limits__spot_conc",
+"unit": "µM",
+"found": true,
+"stated": true,
+"page_says": "spot conc (µM) 0.0418 → 0.0383 0.04 0.05 0.06 0 10 20 30 min µM"
+},
+{
+"column": "listeners__growth_limits__ribosome_conc",
+"unit": "µM",
+"found": true,
+"stated": true,
+"page_says": "ribosome conc (µM) 19.7 → 21.8 20 21 22 0 10 20 30 min µM"
+}
+]
+}

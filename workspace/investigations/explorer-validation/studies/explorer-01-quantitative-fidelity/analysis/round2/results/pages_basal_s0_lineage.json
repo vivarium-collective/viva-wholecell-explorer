@@ -1,0 +1,1463 @@
+{
+"run": "basal_s0",
+"model": "v2ecoli",
+"part": "lineage",
+"stopped": null,
+"values": [
+{
+"page": "one listener, across generations",
+"kind": "chart, pointing at it",
+"where": "actual elongations across generations, 17781 s",
+"shown": "5.781e+4",
+"server": 57810,
+"right": true,
+"unit": "",
+"basis": " | 5.781e+4 t = 296.4 min"
+},
+{
+"page": "one listener, across generations",
+"kind": "chart, pointing at it",
+"where": "did initialize across generations, 4899 s",
+"shown": "1.033e+5",
+"server": 103305,
+"right": true,
+"unit": "",
+"basis": " | 1.033e+5 t = 81.7 min"
+},
+{
+"page": "one listener, across generations",
+"kind": "chart, pointing at it",
+"where": "did stall across generations, 26160 s",
+"shown": "690.0",
+"server": 690,
+"right": true,
+"unit": "",
+"basis": " | 690.0 t = 436.0 min"
+},
+{
+"page": "one listener, across generations",
+"kind": "chart, pointing at it",
+"where": "did terminate across generations, 16354 s",
+"shown": "32.00",
+"server": 32,
+"right": true,
+"unit": "",
+"basis": " | 32.00 t = 272.6 min"
+},
+{
+"page": "one listener, across generations",
+"kind": "chart, pointing at it",
+"where": "termination loss across generations, 5887 s",
+"shown": "1481",
+"server": 1481,
+"right": true,
+"unit": "",
+"basis": " | 1481 t = 98.1 min"
+},
+{
+"page": "one listener, across generations",
+"kind": "chart, pointing at it",
+"where": "total rna init across generations, 22173 s",
+"shown": "1.662e+4",
+"server": 16621,
+"right": true,
+"unit": "",
+"basis": " | 1.662e+4 t = 369.6 min"
+},
+{
+"page": "one listener, across generations",
+"kind": "chart, pointing at it",
+"where": "chromosomal high free across generations, 9876 s",
+"shown": "684.0",
+"server": 684,
+"right": true,
+"unit": "",
+"basis": " | 684.0 t = 164.6 min"
+},
+{
+"page": "one listener, across generations",
+"kind": "chart, pointing at it",
+"where": "free DnaA boxes across generations, 8632 s",
+"shown": "501.0",
+"server": 501,
+"right": true,
+"unit": "",
+"basis": " | 501.0 t = 143.9 min"
+},
+{
+"page": "one listener, across generations",
+"kind": "chart, pointing at it",
+"where": "number of oric across generations, 23196 s",
+"shown": "2.000",
+"server": 2,
+"right": true,
+"unit": "",
+"basis": " | 2.000 t = 386.6 min"
+},
+{
+"page": "one listener, across generations",
+"kind": "chart, pointing at it",
+"where": "total DnaA boxes across generations, 3069 s",
+"shown": "493.0",
+"server": 493,
+"right": true,
+"unit": "",
+"basis": " | 493.0 t = 51.1 min"
+},
+{
+"page": "one listener, across generations",
+"kind": "chart, pointing at it",
+"where": "rRNA5S initiated across generations, 26160 s",
+"shown": "5.000",
+"server": 5,
+"right": true,
+"unit": "",
+"basis": " | 5.000 t = 436.0 min"
+},
+{
+"page": "one listener, across generations",
+"kind": "chart, pointing at it",
+"where": "did initialize across generations, 14671 s",
+"shown": "1429",
+"server": 1429,
+"right": true,
+"unit": "",
+"basis": " | 1429 t = 244.5 min"
+},
+{
+"page": "one listener, across generations",
+"kind": "chart, pointing at it",
+"where": "effective elongation rate across generations, 18989 s",
+"shown": "14.87",
+"server": 14.868971528181289,
+"right": true,
+"unit": "aa/s",
+"basis": "aa/s | 14.87 aa/s t = 316.5 min"
+},
+{
+"page": "one listener, across generations",
+"kind": "chart, pointing at it",
+"where": "rRNA23S initiated across generations, 5374 s",
+"shown": "6.000",
+"server": 6,
+"right": true,
+"unit": "",
+"basis": " | 6.000 t = 89.6 min"
+},
+{
+"page": "one listener, across generations",
+"kind": "chart, pointing at it",
+"where": "did terminate across generations, 22428 s",
+"shown": "1045",
+"server": 1045,
+"right": true,
+"unit": "",
+"basis": " | 1045 t = 373.8 min"
+},
+{
+"page": "one listener, across generations",
+"kind": "chart, pointing at it",
+"where": "rRNA23S init prob across generations, 25612 s",
+"shown": "0.06383",
+"server": 0.06382978723404255,
+"right": true,
+"unit": "",
+"basis": " | 0.06383 t = 426.9 min"
+},
+{
+"page": "page of a molecule, across generations",
+"kind": "chart, pointing at it",
+"where": "acetyl-CoA synthetase (AMP-forming) across generations, 21151 s",
+"shown": "186.0",
+"server": 186,
+"right": true,
+"unit": "count",
+"basis": "count | 186.0 count t = 352.5 min"
+},
+{
+"page": "page of a molecule, across generations",
+"kind": "chart, pointing at it",
+"where": "aldehyde dehydrogenase B across generations, 14877 s",
+"shown": "0.000",
+"server": 0,
+"right": true,
+"unit": "count",
+"basis": "count | 0.000 count t = 248.0 min"
+},
+{
+"page": "page of a molecule, across generations",
+"kind": "chart, pointing at it",
+"where": "S-(hydroxymethyl)glutathione dehydrogenase across generations, 16789 s",
+"shown": "0.000",
+"server": 0,
+"right": true,
+"unit": "count",
+"basis": "count | 0.000 count t = 279.8 min"
+},
+{
+"page": "page of a molecule, across generations",
+"kind": "chart, pointing at it",
+"where": "ATP synthase F1 complex subunit gamma across generations, 1792 s",
+"shown": "707.0",
+"server": 707,
+"right": true,
+"unit": "count",
+"basis": "count | 707.0 count t = 29.9 min"
+},
+{
+"page": "page of a molecule, across generations",
+"kind": "chart, pointing at it",
+"where": "N-acetylneuraminate lyase across generations, 6393 s",
+"shown": "1.000",
+"server": 1,
+"right": true,
+"unit": "count",
+"basis": "count | 1.000 count t = 106.6 min"
+},
+{
+"page": "page of a molecule, across generations",
+"kind": "chart, pointing at it",
+"where": "fused 2-acylglycerophospho-ethanolamine acyltransferase/acyl-acyl carrier protein synthetase across generations, 23989 s",
+"shown": "52.00",
+"server": 52,
+"right": true,
+"unit": "count",
+"basis": "count | 52.00 count t = 399.8 min"
+},
+{
+"page": "page of a molecule, across generations",
+"kind": "chart, pointing at it",
+"where": "7-alpha-hydroxysteroid dehydrogenase across generations, 23183 s",
+"shown": "3.000",
+"server": 3,
+"right": true,
+"unit": "count",
+"basis": "count | 3.000 count t = 386.4 min"
+},
+{
+"page": "page of a molecule, across generations",
+"kind": "chart, pointing at it",
+"where": "glycolate/lactate:H+ symporter GlcA across generations, 10426 s",
+"shown": "124.0",
+"server": 124,
+"right": true,
+"unit": "count",
+"basis": "count | 124.0 count t = 173.8 min"
+},
+{
+"page": "whole cell, one generation of a lineage",
+"kind": "chart, pointing at it",
+"where": "Dry mass and what it is made of: dry mass, 839 s",
+"shown": "420.0",
+"server": 420.002329105,
+"right": true,
+"unit": "fg",
+"basis": "fg | 420.0 fg t = 14.0 min"
+},
+{
+"page": "whole cell, one generation of a lineage",
+"kind": "chart, pointing at it",
+"where": "Dry mass and what it is made of: protein, 275 s",
+"shown": "150.7",
+"server": 150.658996096,
+"right": true,
+"unit": "fg",
+"basis": "fg | 150.7 fg t = 4.6 min"
+},
+{
+"page": "whole cell, one generation of a lineage",
+"kind": "chart, pointing at it",
+"where": "Dry mass and what it is made of: small molecules, 1878 s",
+"shown": "259.0",
+"server": 259.0455071,
+"right": true,
+"unit": "fg",
+"basis": "fg | 259.0 fg t = 31.3 min"
+},
+{
+"page": "whole cell, one generation of a lineage",
+"kind": "chart, pointing at it",
+"where": "Dry mass and what it is made of: RNA, 282 s",
+"shown": "49.50",
+"server": 49.4995132227,
+"right": true,
+"unit": "fg",
+"basis": "fg | 49.50 fg t = 4.7 min"
+},
+{
+"page": "whole cell, one generation of a lineage",
+"kind": "chart, pointing at it",
+"where": "Dry mass and what it is made of: DNA, 1581 s",
+"shown": "9.221",
+"server": 9.22113603352,
+"right": true,
+"unit": "fg",
+"basis": "fg | 9.221 fg t = 26.3 min"
+},
+{
+"page": "whole cell, one generation of a lineage",
+"kind": "chart, pointing at it",
+"where": "Volume, 208 s",
+"shown": "1.094",
+"server": 1.09433587939,
+"right": true,
+"unit": "fL",
+"basis": "fL | 1.094 fL t = 3.5 min"
+},
+{
+"page": "whole cell, one generation of a lineage",
+"kind": "chart, pointing at it",
+"where": "Mass by compartment: extracellular mass, 1851 s",
+"shown": "1.861",
+"server": 1.86130532928,
+"right": true,
+"unit": "fg",
+"basis": "fg | 1.861 fg t = 30.9 min"
+},
+{
+"page": "whole cell, one generation of a lineage",
+"kind": "chart, pointing at it",
+"where": "Mass by compartment: outer membrane mass, 2735 s",
+"shown": "23.49",
+"server": 23.4947837801,
+"right": true,
+"unit": "fg",
+"basis": "fg | 23.49 fg t = 45.6 min"
+},
+{
+"page": "whole cell, one generation of a lineage",
+"kind": "chart, pointing at it",
+"where": "Mass by compartment: periplasm mass, 1155 s",
+"shown": "8.587",
+"server": 8.58728625477,
+"right": true,
+"unit": "fg",
+"basis": "fg | 8.587 fg t = 19.3 min"
+},
+{
+"page": "whole cell, one generation of a lineage",
+"kind": "chart, pointing at it",
+"where": "Mass by compartment: inner membrane mass, 613 s",
+"shown": "10.15",
+"server": 10.1500909323,
+"right": true,
+"unit": "fg",
+"basis": "fg | 10.15 fg t = 10.2 min"
+},
+{
+"page": "whole cell, one generation of a lineage",
+"kind": "chart, pointing at it",
+"where": "Mass by compartment: membrane mass (which membrane not said), 2558 s",
+"shown": "9.783",
+"server": 9.78253226965,
+"right": true,
+"unit": "fg",
+"basis": "fg | 9.783 fg t = 42.6 min"
+},
+{
+"page": "whole cell, one generation of a lineage",
+"kind": "chart, pointing at it",
+"where": "Mass by compartment: cytosol mass, 271 s",
+"shown": "1184",
+"server": 1184.34312192,
+"right": true,
+"unit": "fg",
+"basis": "fg | 1184 fg t = 4.5 min"
+},
+{
+"page": "whole cell, one generation of a lineage",
+"kind": "chart, pointing at it",
+"where": "Mass by compartment: cell projection mass, 2252 s",
+"shown": "1.256",
+"server": 1.25600964373,
+"right": true,
+"unit": "fg",
+"basis": "fg | 1.256 fg t = 37.5 min"
+},
+{
+"page": "whole cell, one generation of a lineage",
+"kind": "chart, pointing at it",
+"where": "Mass by compartment: pilus mass, 2794 s",
+"shown": "0.02356",
+"server": 0.0235571323677,
+"right": true,
+"unit": "fg",
+"basis": "fg | 0.02356 fg t = 46.6 min"
+},
+{
+"page": "whole cell, one generation of a lineage",
+"kind": "chart, pointing at it",
+"where": "Mass by compartment: flagellum mass, 1769 s",
+"shown": "0.000",
+"server": 0,
+"right": true,
+"unit": "fg",
+"basis": "fg | 0.000 fg t = 29.5 min"
+},
+{
+"page": "whole cell, one generation of a lineage",
+"kind": "chart, pointing at it",
+"where": "Replication, 1098 s",
+"shown": "2",
+"server": 2,
+"right": true,
+"unit": "",
+"basis": " | 2 t = 18.3 min"
+},
+{
+"page": "whole cell, one generation of a lineage",
+"kind": "chart, pointing at it",
+"where": "ppGpp, 1648 s",
+"shown": "66.07",
+"server": 66.0705900526,
+"right": true,
+"unit": "µM",
+"basis": "µM | 66.07 µM t = 27.5 min"
+},
+{
+"page": "whole cell, one generation of a lineage",
+"kind": "chart, pointing at it",
+"where": "Ribosome elongation rate, 1863 s",
+"shown": "16.16",
+"server": 16.1574100582,
+"right": true,
+"unit": "aa/s",
+"basis": "aa/s | 16.16 aa/s t = 31.0 min"
+},
+{
+"page": "whole cell, one generation of a lineage",
+"kind": "chart, pointing at it",
+"where": "tRNA charged (mean over tRNAs), 779 s",
+"shown": "94.8%",
+"server": 0.947624686616,
+"right": true,
+"unit": "",
+"basis": " | 94.8% t = 13.0 min"
+}
+],
+"charts": [
+{
+"page": "one listener, across generations",
+"address": "recorded=listeners__rnap_data__actual_elongations",
+"title": "actual elongations across generations",
+"series": "actual elongations",
+"unit": "",
+"axis": [],
+"aria": "actual elongations across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05029534261936419,
+"axis_off": 0.0,
+"axis_labels": [
+"50k",
+"75k",
+"100k"
+]
+},
+{
+"page": "one listener, across generations",
+"address": "recorded=listeners__rnap_data__actual_elongations",
+"title": "did initialize across generations",
+"series": "did initialize",
+"unit": "",
+"axis": [],
+"aria": "did initialize across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05008800959894444,
+"axis_off": 5.210947246325759e-05,
+"axis_labels": [
+"0",
+"100k"
+]
+},
+{
+"page": "one listener, across generations",
+"address": "recorded=listeners__rnap_data__actual_elongations",
+"title": "did stall across generations",
+"series": "did stall",
+"unit": "",
+"axis": [],
+"aria": "did stall across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050079616919362024,
+"axis_off": 0.0008386283598298405,
+"axis_labels": [
+"500",
+"750"
+]
+},
+{
+"page": "one listener, across generations",
+"address": "recorded=listeners__rnap_data__actual_elongations",
+"title": "did terminate across generations",
+"series": "did terminate",
+"unit": "",
+"axis": [],
+"aria": "did terminate across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050079616919362024,
+"axis_off": 0.0030927377027296643,
+"axis_labels": [
+"50",
+"100"
+]
+},
+{
+"page": "one listener, across generations",
+"address": "recorded=listeners__rnap_data__actual_elongations",
+"title": "termination loss across generations",
+"series": "termination loss",
+"unit": "",
+"axis": [],
+"aria": "termination loss across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05046658023577777,
+"axis_off": 0.000851461153274613,
+"axis_labels": [
+"1,000",
+"2,000",
+"3,000"
+]
+},
+{
+"page": "one listener, across generations",
+"address": "recorded=listeners__rna_synth_prob__total_rna_init",
+"title": "total rna init across generations",
+"series": "total rna init",
+"unit": "",
+"axis": [],
+"aria": "total rna init across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05008800959894444,
+"axis_off": 5.210947246325759e-05,
+"axis_labels": [
+"0",
+"100k"
+]
+},
+{
+"page": "one listener, across generations",
+"address": "recorded=listeners__replication_data__chromosomal_high_bound_adp",
+"title": "chromosomal high free across generations",
+"series": "chromosomal high free",
+"unit": "",
+"axis": [],
+"aria": "chromosomal high free across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.057669414533627616,
+"axis_off": 0.008116294778204747,
+"axis_labels": [
+"400",
+"600",
+"800"
+]
+},
+{
+"page": "one listener, across generations",
+"address": "recorded=listeners__replication_data__chromosomal_high_bound_adp",
+"title": "free DnaA boxes across generations",
+"series": "free DnaA boxes",
+"unit": "",
+"axis": [],
+"aria": "free DnaA boxes across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.057669414533627616,
+"axis_off": 0.008116294778204747,
+"axis_labels": [
+"400",
+"600",
+"800"
+]
+},
+{
+"page": "one listener, across generations",
+"address": "recorded=listeners__replication_data__chromosomal_high_bound_adp",
+"title": "number of oric across generations",
+"series": "number of oric",
+"unit": "",
+"axis": [],
+"aria": "number of oric across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050079616919362024,
+"axis_off": 0.014285714285733775,
+"axis_labels": [
+"2",
+"3",
+"4"
+]
+},
+{
+"page": "one listener, across generations",
+"address": "recorded=listeners__replication_data__chromosomal_high_bound_adp",
+"title": "total DnaA boxes across generations",
+"series": "total DnaA boxes",
+"unit": "",
+"axis": [],
+"aria": "total DnaA boxes across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.057669414533627616,
+"axis_off": 0.008116294778204747,
+"axis_labels": [
+"400",
+"600",
+"800"
+]
+},
+{
+"page": "one listener, across generations",
+"address": "recorded=listeners__ribosome_data__actual_elongations",
+"title": "rRNA5S initiated across generations",
+"series": "rRNA5S initiated",
+"unit": "",
+"axis": [],
+"aria": "rRNA5S initiated across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05824366303249917,
+"axis_off": 0.009482460347939536,
+"axis_labels": [
+"0",
+"20"
+]
+},
+{
+"page": "one listener, across generations",
+"address": "recorded=listeners__ribosome_data__actual_elongations",
+"title": "did initialize across generations",
+"series": "did initialize",
+"unit": "",
+"axis": [],
+"aria": "did initialize across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05057432121812866,
+"axis_off": 0.0007379247178675996,
+"axis_labels": [
+"0",
+"1,000",
+"2,000"
+]
+},
+{
+"page": "one listener, across generations",
+"address": "recorded=listeners__ribosome_data__actual_elongations",
+"title": "effective elongation rate across generations",
+"series": "effective elongation rate",
+"unit": "aa/s",
+"axis": [
+"aa/s"
+],
+"aria": "effective elongation rate across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050273541869927385,
+"axis_off": 0.0007107177308682822,
+"axis_labels": [
+"10",
+"20"
+]
+},
+{
+"page": "one listener, across generations",
+"address": "recorded=listeners__ribosome_data__actual_elongations",
+"title": "rRNA23S initiated across generations",
+"series": "rRNA23S initiated",
+"unit": "",
+"axis": [],
+"aria": "rRNA23S initiated across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05735051000230129,
+"axis_off": 0.018728821706929466,
+"axis_labels": [
+"0",
+"10",
+"20"
+]
+},
+{
+"page": "one listener, across generations",
+"address": "recorded=listeners__ribosome_data__actual_elongations",
+"title": "did terminate across generations",
+"series": "did terminate",
+"unit": "",
+"axis": [],
+"aria": "did terminate across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05062001608665412,
+"axis_off": 0.0011301882697267729,
+"axis_labels": [
+"0",
+"1,000",
+"2,000"
+]
+},
+{
+"page": "one listener, across generations",
+"address": "recorded=listeners__ribosome_data__actual_elongations",
+"title": "rRNA23S init prob across generations",
+"series": "rRNA23S init prob",
+"unit": "",
+"axis": [],
+"aria": "rRNA23S init prob across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05269819656478347,
+"axis_off": 0.0020529860514386655,
+"axis_labels": [
+"0",
+"0.2",
+"0.4"
+]
+},
+{
+"page": "page of a molecule, across generations",
+"address": "id=ACS-MONOMER",
+"title": "acetyl-CoA synthetase (AMP-forming) across generations",
+"series": "acetyl-CoA synthetase (AMP-forming)",
+"unit": "count",
+"axis": [
+"count"
+],
+"aria": "acetyl-CoA synthetase (AMP-forming) across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05518592698831526,
+"axis_off": 0.006628629552437815,
+"axis_labels": [
+"0",
+"200",
+"400",
+"600"
+]
+},
+{
+"page": "page of a molecule, across generations",
+"address": "id=ALDDEHYDROGB-MONOMER",
+"title": "aldehyde dehydrogenase B across generations",
+"series": "aldehyde dehydrogenase B",
+"unit": "count",
+"axis": [
+"count"
+],
+"aria": "aldehyde dehydrogenase B across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050052659617961126,
+"axis_off": 0.035714285714277594,
+"axis_labels": [
+"0",
+"1",
+"2"
+]
+},
+{
+"page": "page of a molecule, across generations",
+"address": "id=ADHC-MONOMER",
+"title": "S-(hydroxymethyl)glutathione dehydrogenase across generations",
+"series": "S-(hydroxymethyl)glutathione dehydrogenase",
+"unit": "count",
+"axis": [
+"count"
+],
+"aria": "S-(hydroxymethyl)glutathione dehydrogenase across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050052659617961126,
+"axis_off": 0.035714285714277594,
+"axis_labels": [
+"0",
+"2",
+"4",
+"6"
+]
+},
+{
+"page": "page of a molecule, across generations",
+"address": "id=ATPG-MONOMER",
+"title": "ATP synthase F1 complex subunit gamma across generations",
+"series": "ATP synthase F1 complex subunit gamma",
+"unit": "count",
+"axis": [
+"count"
+],
+"aria": "ATP synthase F1 complex subunit gamma across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05075045620462504,
+"axis_off": 0.001095384574568925,
+"axis_labels": [
+"400",
+"600",
+"800"
+]
+},
+{
+"page": "page of a molecule, across generations",
+"address": "id=ACNEULY-MONOMER",
+"title": "N-acetylneuraminate lyase across generations",
+"series": "N-acetylneuraminate lyase",
+"unit": "count",
+"axis": [
+"count"
+],
+"aria": "N-acetylneuraminate lyase across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050052659617961126,
+"axis_off": 0.035714285714306016,
+"axis_labels": [
+"0",
+"2",
+"4",
+"6"
+]
+},
+{
+"page": "page of a molecule, across generations",
+"address": "id=AAS-MONOMER",
+"title": "fused 2-acylglycerophospho-ethanolamine acyltransferase/acyl-acyl carrier protein synthetase across generations",
+"series": "fused 2-acylglycerophospho-ethanolamine acyltransferase/acyl-acyl carrier protein synthetase",
+"unit": "count",
+"axis": [
+"count"
+],
+"aria": "fused 2-acylglycerophospho-ethanolamine acyltransferase/acyl-acyl carrier protein synthetase across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.07142031473341603,
+"axis_off": 0.025774303286937084,
+"axis_labels": [
+"0",
+"50",
+"100"
+]
+},
+{
+"page": "page of a molecule, across generations",
+"address": "id=7-ALPHA-HYDROXYSTEROID-DEH-MONOMER",
+"title": "7-alpha-hydroxysteroid dehydrogenase across generations",
+"series": "7-alpha-hydroxysteroid dehydrogenase",
+"unit": "count",
+"axis": [
+"count"
+],
+"aria": "7-alpha-hydroxysteroid dehydrogenase across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050052659617961126,
+"axis_off": 0.035714285714277594,
+"axis_labels": [
+"0",
+"2",
+"4",
+"6"
+]
+},
+{
+"page": "page of a molecule, across generations",
+"address": "id=B2975-MONOMER",
+"title": "glycolate/lactate:H+ symporter GlcA across generations",
+"series": "glycolate/lactate:H+ symporter GlcA",
+"unit": "count",
+"axis": [
+"count"
+],
+"aria": "glycolate/lactate:H+ symporter GlcA across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.055519174917805,
+"axis_off": 0.0060787491644020974,
+"axis_labels": [
+"100",
+"200",
+"300"
+]
+},
+{
+"page": "whole cell, one generation of a lineage",
+"address": "cell",
+"title": "Dry mass and what it is made of: dry mass",
+"series": "dry mass",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Dry mass and what it is made of: dry mass over the run",
+"points": 2925,
+"not_recorded": 0,
+"drawn": 2925,
+"first": 0,
+"last": 2924,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.0503073473324136,
+"axis_off": 0.0009399856599543455,
+"axis_labels": [
+"0",
+"500"
+]
+},
+{
+"page": "whole cell, one generation of a lineage",
+"address": "cell",
+"title": "Dry mass and what it is made of: protein",
+"series": "protein",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Dry mass and what it is made of: protein over the run",
+"points": 2925,
+"not_recorded": 0,
+"drawn": 2925,
+"first": 0,
+"last": 2924,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.0503928053427245,
+"axis_off": 0.0009775093899264675,
+"axis_labels": [
+"0",
+"200"
+]
+},
+{
+"page": "whole cell, one generation of a lineage",
+"address": "cell",
+"title": "Dry mass and what it is made of: small molecules",
+"series": "small molecules",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Dry mass and what it is made of: small molecules over the run",
+"points": 2925,
+"not_recorded": 0,
+"drawn": 2925,
+"first": 0,
+"last": 2924,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.0501722161944258,
+"axis_off": 0.0009334524953032997,
+"axis_labels": [
+"0",
+"200"
+]
+},
+{
+"page": "whole cell, one generation of a lineage",
+"address": "cell",
+"title": "Dry mass and what it is made of: RNA",
+"series": "RNA",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Dry mass and what it is made of: RNA over the run",
+"points": 2925,
+"not_recorded": 0,
+"drawn": 2925,
+"first": 0,
+"last": 2924,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.049961754471837594,
+"axis_off": 0.0002785308515029783,
+"axis_labels": [
+"0",
+"50"
+]
+},
+{
+"page": "whole cell, one generation of a lineage",
+"address": "cell",
+"title": "Dry mass and what it is made of: DNA",
+"series": "DNA",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Dry mass and what it is made of: DNA over the run",
+"points": 2925,
+"not_recorded": 0,
+"drawn": 2925,
+"first": 0,
+"last": 2924,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050491689893494396,
+"axis_off": 0.0005468394689955858,
+"axis_labels": [
+"0",
+"10"
+]
+},
+{
+"page": "whole cell, one generation of a lineage",
+"address": "cell",
+"title": "Volume",
+"series": "volume",
+"unit": "fL",
+"axis": [
+"fL"
+],
+"aria": "Volume over the run",
+"points": 2925,
+"not_recorded": 0,
+"drawn": 2925,
+"first": 0,
+"last": 2924,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050779621480046444,
+"axis_off": 0.0008249738491485914,
+"axis_labels": [
+"1",
+"1.5",
+"2"
+]
+},
+{
+"page": "whole cell, one generation of a lineage",
+"address": "cell",
+"title": "Mass by compartment: extracellular mass",
+"series": "extracellular mass",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Mass by compartment: extracellular mass over the run",
+"points": 2925,
+"not_recorded": 0,
+"drawn": 2925,
+"first": 0,
+"last": 2924,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.051394250601191516,
+"axis_off": 0.0015244220747945292,
+"axis_labels": [
+"1",
+"2"
+]
+},
+{
+"page": "whole cell, one generation of a lineage",
+"address": "cell",
+"title": "Mass by compartment: outer membrane mass",
+"series": "outer membrane mass",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Mass by compartment: outer membrane mass over the run",
+"points": 2925,
+"not_recorded": 0,
+"drawn": 2925,
+"first": 0,
+"last": 2924,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050113281831755785,
+"axis_off": 0.0001235512919777193,
+"axis_labels": [
+"20"
+]
+},
+{
+"page": "whole cell, one generation of a lineage",
+"address": "cell",
+"title": "Mass by compartment: periplasm mass",
+"series": "periplasm mass",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Mass by compartment: periplasm mass over the run",
+"points": 2925,
+"not_recorded": 0,
+"drawn": 2925,
+"first": 0,
+"last": 2924,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050212801427818476,
+"axis_off": 0.00025272970885481527,
+"axis_labels": [
+"20"
+]
+},
+{
+"page": "whole cell, one generation of a lineage",
+"address": "cell",
+"title": "Mass by compartment: inner membrane mass",
+"series": "inner membrane mass",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Mass by compartment: inner membrane mass over the run",
+"points": 2925,
+"not_recorded": 0,
+"drawn": 2925,
+"first": 0,
+"last": 2924,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05081598259276632,
+"axis_off": 0.0007672659928061876,
+"axis_labels": [
+"10"
+]
+},
+{
+"page": "whole cell, one generation of a lineage",
+"address": "cell",
+"title": "Mass by compartment: membrane mass (which membrane not said)",
+"series": "membrane mass (which membrane not said)",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Mass by compartment: membrane mass (which membrane not said) over the run",
+"points": 2925,
+"not_recorded": 0,
+"drawn": 2925,
+"first": 0,
+"last": 2924,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05109266918363886,
+"axis_off": 0.0012204910641813171,
+"axis_labels": [
+"10"
+]
+},
+{
+"page": "whole cell, one generation of a lineage",
+"address": "cell",
+"title": "Mass by compartment: cytosol mass",
+"series": "cytosol mass",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Mass by compartment: cytosol mass over the run",
+"points": 2925,
+"not_recorded": 0,
+"drawn": 2925,
+"first": 0,
+"last": 2924,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05044874093610474,
+"axis_off": 0.0005877411970516278,
+"axis_labels": [
+"2,000"
+]
+},
+{
+"page": "whole cell, one generation of a lineage",
+"address": "cell",
+"title": "Mass by compartment: cell projection mass",
+"series": "cell projection mass",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Mass by compartment: cell projection mass over the run",
+"points": 2925,
+"not_recorded": 0,
+"drawn": 2925,
+"first": 0,
+"last": 2924,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050697664119120134,
+"axis_off": 5.090227925563795e-05,
+"axis_labels": [
+"1",
+"1.5"
+]
+},
+{
+"page": "whole cell, one generation of a lineage",
+"address": "cell",
+"title": "Mass by compartment: pilus mass",
+"series": "pilus mass",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Mass by compartment: pilus mass over the run",
+"points": 2925,
+"not_recorded": 0,
+"drawn": 2925,
+"first": 0,
+"last": 2924,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05559111561716179,
+"axis_off": 0.0,
+"axis_labels": [
+"0.01",
+"0.02"
+]
+},
+{
+"page": "whole cell, one generation of a lineage",
+"address": "cell",
+"title": "Mass by compartment: flagellum mass",
+"series": "flagellum mass",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Mass by compartment: flagellum mass over the run",
+"points": 2925,
+"not_recorded": 0,
+"drawn": 2925,
+"first": 0,
+"last": 2924,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04998890662221811,
+"axis_off": null,
+"axis_labels": [
+"0"
+]
+},
+{
+"page": "whole cell, one generation of a lineage",
+"address": "cell",
+"title": "Replication",
+"series": "oriC",
+"unit": "",
+"axis": [],
+"aria": "Replication over the run",
+"points": 2925,
+"not_recorded": 0,
+"drawn": 2925,
+"first": 0,
+"last": 2924,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.049961754471837594,
+"axis_off": 0.0999999999999659,
+"axis_labels": [
+"0",
+"2",
+"4"
+]
+},
+{
+"page": "whole cell, one generation of a lineage",
+"address": "cell",
+"title": "ppGpp",
+"series": "ppGpp",
+"unit": "µM",
+"axis": [
+"µM"
+],
+"aria": "ppGpp over the run",
+"points": 2925,
+"not_recorded": 0,
+"drawn": 2925,
+"first": 0,
+"last": 2924,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05118407345631226,
+"axis_off": 0.0011063420571986171,
+"axis_labels": [
+"65",
+"70"
+]
+},
+{
+"page": "whole cell, one generation of a lineage",
+"address": "cell",
+"title": "Ribosome elongation rate",
+"series": "effective elongation rate",
+"unit": "aa/s",
+"axis": [
+"aa/s"
+],
+"aria": "Ribosome elongation rate over the run",
+"points": 2925,
+"not_recorded": 0,
+"drawn": 2925,
+"first": 0,
+"last": 2924,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05007947095135279,
+"axis_off": 0.003768674390897786,
+"axis_labels": [
+"5",
+"10",
+"15"
+]
+},
+{
+"page": "whole cell, one generation of a lineage",
+"address": "cell",
+"title": "tRNA charged (mean over tRNAs)",
+"series": "charged fraction",
+"unit": "",
+"axis": [],
+"aria": "tRNA charged (mean over tRNAs) over the run",
+"points": 2925,
+"not_recorded": 0,
+"drawn": 2925,
+"first": 0,
+"last": 2924,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.051582230087575454,
+"axis_off": 0.0,
+"axis_labels": [
+"96.0%",
+"98.0%"
+]
+}
+],
+"small": [],
+"nothing": [
+"dnaA_binding: no chart, the page lists its columns as constant",
+"likelihood: no chart, the page lists its columns as constant"
+],
+"there": []
+}

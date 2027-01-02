@@ -1,0 +1,814 @@
+{
+"run": "with_aa_s0",
+"model": "v2ecoli",
+"part": "cell",
+"stopped": null,
+"values": [
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Dry mass and what it is made of: dry mass, 147 s",
+"shown": "965.5",
+"server": 965.512079047,
+"right": true,
+"unit": "fg",
+"basis": "fg | 965.5 fg t = 2.5 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Dry mass and what it is made of: protein, 1028 s",
+"shown": "589.2",
+"server": 589.231569696,
+"right": true,
+"unit": "fg",
+"basis": "fg | 589.2 fg t = 17.1 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Dry mass and what it is made of: small molecules, 1153 s",
+"shown": "654.9",
+"server": 654.942713092,
+"right": true,
+"unit": "fg",
+"basis": "fg | 654.9 fg t = 19.2 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Dry mass and what it is made of: RNA, 388 s",
+"shown": "181.7",
+"server": 181.714251568,
+"right": true,
+"unit": "fg",
+"basis": "fg | 181.7 fg t = 6.5 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Dry mass and what it is made of: DNA, 195 s",
+"shown": "13.60",
+"server": 13.5996435914,
+"right": true,
+"unit": "fg",
+"basis": "fg | 13.60 fg t = 3.3 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Volume, 644 s",
+"shown": "3.746",
+"server": 3.74575764609,
+"right": true,
+"unit": "fL",
+"basis": "fL | 3.746 fL t = 10.7 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Mass by compartment: extracellular mass, 443 s",
+"shown": "3.990",
+"server": 3.98972590023,
+"right": true,
+"unit": "fg",
+"basis": "fg | 3.990 fg t = 7.4 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Mass by compartment: outer membrane mass, 977 s",
+"shown": "44.02",
+"server": 44.0155574276,
+"right": true,
+"unit": "fg",
+"basis": "fg | 44.02 fg t = 16.3 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Mass by compartment: periplasm mass, 87 s",
+"shown": "40.25",
+"server": 40.2540641095,
+"right": true,
+"unit": "fg",
+"basis": "fg | 40.25 fg t = 87 s"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Mass by compartment: inner membrane mass, 137 s",
+"shown": "26.31",
+"server": 26.3126207052,
+"right": true,
+"unit": "fg",
+"basis": "fg | 26.31 fg t = 2.3 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Mass by compartment: membrane mass (which membrane not said), 891 s",
+"shown": "18.77",
+"server": 18.7733594113,
+"right": true,
+"unit": "fg",
+"basis": "fg | 18.77 fg t = 14.8 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Mass by compartment: cytosol mass, 840 s",
+"shown": "4351",
+"server": 4350.92148395,
+"right": true,
+"unit": "fg",
+"basis": "fg | 4351 fg t = 14.0 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Mass by compartment: cell projection mass, 901 s",
+"shown": "3.764",
+"server": 3.76361801248,
+"right": true,
+"unit": "fg",
+"basis": "fg | 3.764 fg t = 15.0 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Mass by compartment: pilus mass, 972 s",
+"shown": "0.04776",
+"server": 0.0477563358649,
+"right": true,
+"unit": "fg",
+"basis": "fg | 0.04776 fg t = 16.2 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Mass by compartment: flagellum mass, 458 s",
+"shown": "0.000",
+"server": 0,
+"right": true,
+"unit": "fg",
+"basis": "fg | 0.000 fg t = 7.6 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Replication: oriC, 163 s",
+"shown": "4",
+"server": 4,
+"right": true,
+"unit": "",
+"basis": " | 4 t = 2.7 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Replication: replisomes (forks), 384 s",
+"shown": "4",
+"server": 4,
+"right": true,
+"unit": "",
+"basis": " | 4 t = 6.4 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Replication: full chromosomes, 1006 s",
+"shown": "2",
+"server": 2,
+"right": true,
+"unit": "",
+"basis": " | 2 t = 16.8 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "ppGpp, 298 s",
+"shown": "19.74",
+"server": 19.7405966823,
+"right": true,
+"unit": "µM",
+"basis": "µM | 19.74 µM t = 5.0 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Ribosome elongation rate, 922 s",
+"shown": "21.44",
+"server": 21.4447603049,
+"right": true,
+"unit": "aa/s",
+"basis": "aa/s | 21.44 aa/s t = 15.4 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "tRNA charged (mean over tRNAs), 1070 s",
+"shown": "96.0%",
+"server": 0.960319458863,
+"right": true,
+"unit": "",
+"basis": " | 96.0% t = 17.8 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Active ribosomes, 259 s",
+"shown": "44,881",
+"server": 44881,
+"right": true,
+"unit": "",
+"basis": " | 44,881 t = 4.3 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Active RNA polymerases, 327 s",
+"shown": "3,906",
+"server": 3906,
+"right": true,
+"unit": "",
+"basis": " | 3,906 t = 5.4 min"
+},
+{
+"page": "whole cell",
+"kind": "doubling time",
+"where": "with_aa_s0",
+"shown": "22",
+"server": 21.863585829344487,
+"right": true,
+"unit": "min",
+"basis": "from the dry-mass fold change"
+},
+{
+"page": "whole cell",
+"kind": "volume start",
+"where": "with_aa_s0",
+"shown": "2.55",
+"server": 2.5472290580148482,
+"right": true,
+"unit": "fL",
+"basis": "one cell"
+},
+{
+"page": "whole cell",
+"kind": "volume end",
+"where": "with_aa_s0",
+"shown": "4.96",
+"server": 4.95693390256778,
+"right": true,
+"unit": "fL",
+"basis": "one cell"
+}
+],
+"charts": [
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Dry mass and what it is made of: dry mass",
+"series": "dry mass",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Dry mass and what it is made of: dry mass over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050243967184769645,
+"axis_off": 0.000941727388052982,
+"axis_labels": [
+"0",
+"1,000"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Dry mass and what it is made of: protein",
+"series": "protein",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Dry mass and what it is made of: protein over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05055409571155067,
+"axis_off": 0.0005838827242570233,
+"axis_labels": [
+"0",
+"500"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Dry mass and what it is made of: small molecules",
+"series": "small molecules",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Dry mass and what it is made of: small molecules over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05050220864571742,
+"axis_off": 0.002516380146090569,
+"axis_labels": [
+"0",
+"500"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Dry mass and what it is made of: RNA",
+"series": "RNA",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Dry mass and what it is made of: RNA over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050818824773323,
+"axis_off": 0.0018760648319045004,
+"axis_labels": [
+"0",
+"200"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Dry mass and what it is made of: DNA",
+"series": "DNA",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Dry mass and what it is made of: DNA over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05037938472894865,
+"axis_off": 0.0013658923172101822,
+"axis_labels": [
+"0",
+"20"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Volume",
+"series": "volume",
+"unit": "fL",
+"axis": [
+"fL"
+],
+"aria": "Volume over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.051067530018215734,
+"axis_off": 0.0018660550317122215,
+"axis_labels": [
+"3",
+"4",
+"5"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Mass by compartment: extracellular mass",
+"series": "extracellular mass",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Mass by compartment: extracellular mass over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05148321309682302,
+"axis_off": 0.0007044427339337744,
+"axis_labels": [
+"4"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Mass by compartment: outer membrane mass",
+"series": "outer membrane mass",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Mass by compartment: outer membrane mass over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05098867606058377,
+"axis_off": 0.0007209516578399189,
+"axis_labels": [
+"40"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Mass by compartment: periplasm mass",
+"series": "periplasm mass",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Mass by compartment: periplasm mass over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05043532060155087,
+"axis_off": 0.000478671792173202,
+"axis_labels": [
+"40",
+"60"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Mass by compartment: inner membrane mass",
+"series": "inner membrane mass",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Mass by compartment: inner membrane mass over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05075456339842077,
+"axis_off": 0.0007584533223194967,
+"axis_labels": [
+"40"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Mass by compartment: membrane mass (which membrane not said)",
+"series": "membrane mass (which membrane not said)",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Mass by compartment: membrane mass (which membrane not said) over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.051138343980980494,
+"axis_off": 0.0014888621115005662,
+"axis_labels": [
+"15",
+"20"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Mass by compartment: cytosol mass",
+"series": "cytosol mass",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Mass by compartment: cytosol mass over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05062023555355921,
+"axis_off": 0.0006307921811696815,
+"axis_labels": [
+"4,000"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Mass by compartment: cell projection mass",
+"series": "cell projection mass",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Mass by compartment: cell projection mass over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05030872182540236,
+"axis_off": 0.00033524562795150814,
+"axis_labels": [
+"3",
+"4"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Mass by compartment: pilus mass",
+"series": "pilus mass",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Mass by compartment: pilus mass over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050040128695748365,
+"axis_off": 0.0,
+"axis_labels": [
+"0.04",
+"0.05"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Mass by compartment: flagellum mass",
+"series": "flagellum mass",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Mass by compartment: flagellum mass over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04998243388621404,
+"axis_off": null,
+"axis_labels": [
+"0"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Replication: oriC",
+"series": "oriC",
+"unit": "",
+"axis": [],
+"aria": "Replication: oriC over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050243967184769645,
+"axis_off": 0.030660377358501023,
+"axis_labels": [
+"0",
+"5"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Replication: replisomes (forks)",
+"series": "replisomes (forks)",
+"unit": "",
+"axis": [],
+"aria": "Replication: replisomes (forks) over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050243967184769645,
+"axis_off": 0.04088050314465619,
+"axis_labels": [
+"0",
+"10"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Replication: full chromosomes",
+"series": "full chromosomes",
+"unit": "",
+"axis": [],
+"aria": "Replication: full chromosomes over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050243967184769645,
+"axis_off": 0.04905660377359311,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "ppGpp",
+"series": "ppGpp",
+"unit": "µM",
+"axis": [
+"µM"
+],
+"aria": "ppGpp over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05066234835234695,
+"axis_off": 0.0013275753976529359,
+"axis_labels": [
+"19",
+"19.5",
+"20",
+"20.5"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Ribosome elongation rate",
+"series": "effective elongation rate",
+"unit": "aa/s",
+"axis": [
+"aa/s"
+],
+"aria": "Ribosome elongation rate over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05189454202409394,
+"axis_off": 0.0013665740309107832,
+"axis_labels": [
+"21.4",
+"21.4",
+"21.4",
+"21.5"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "tRNA charged (mean over tRNAs)",
+"series": "charged fraction",
+"unit": "",
+"axis": [],
+"aria": "tRNA charged (mean over tRNAs) over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.052039097374652954,
+"axis_off": 0.0,
+"axis_labels": [
+"96.0%",
+"96.3%",
+"96.5%"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Active ribosomes",
+"series": "translating ribosomes",
+"unit": "",
+"axis": [],
+"aria": "Active ribosomes over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05046600785280475,
+"axis_off": 0.0,
+"axis_labels": [
+"40k",
+"60k"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Active RNA polymerases",
+"series": "transcribing RNAPs",
+"unit": "",
+"axis": [],
+"aria": "Active RNA polymerases over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050243967184769645,
+"axis_off": 0.0008973481881895395,
+"axis_labels": [
+"4,000",
+"6,000"
+]
+}
+],
+"small": [],
+"nothing": [],
+"there": []
+}

@@ -1,0 +1,511 @@
+{
+"run": "mgen_s0",
+"model": "viva-mgen",
+"part": "cell",
+"stopped": null,
+"values": [
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Dry mass: dry mass, 1500 s",
+"shown": "4.058",
+"server": 4.05815961128,
+"right": true,
+"unit": "fg",
+"basis": "fg | 4.058 fg t = 24.7 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Dry mass: RNA + protein + DNA, counted from the molecules, 2640 s",
+"shown": "2.601",
+"server": 2.60067845159,
+"right": true,
+"unit": "fg",
+"basis": "fg | 2.601 fg t = 43.9 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Free-metabolite pools (a diagnostic, not part of dry mass), 28860 s",
+"shown": "1857",
+"server": 1857.36236415,
+"right": true,
+"unit": "fg",
+"basis": "fg | 1857 fg t = 481.1 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Volume, 7560 s",
+"shown": "0.01400",
+"server": 0.0139997068839,
+"right": true,
+"unit": "fL",
+"basis": "fL | 0.01400 fL t = 126.1 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Growth (relative to the unperturbed cell), 11460 s",
+"shown": "1.000",
+"server": 1,
+"right": true,
+"unit": "",
+"basis": " | 1.000 t = 190.5 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Chromosome replication: fraction copied, 13500 s",
+"shown": "0.000",
+"server": 0,
+"right": true,
+"unit": "",
+"basis": " | 0.000 t = 224.8 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Chromosome replication: chromosome copies, 25560 s",
+"shown": "1.000",
+"server": 1,
+"right": true,
+"unit": "",
+"basis": " | 1.000 t = 426.2 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Chromosome replication: fraction segregated, 19020 s",
+"shown": "0.000",
+"server": 0,
+"right": true,
+"unit": "",
+"basis": " | 0.000 t = 316.6 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Division: contraction (fraction of the width pinched), 6960 s",
+"shown": "0.000",
+"server": 0,
+"right": true,
+"unit": "",
+"basis": " | 0.000 t = 116.5 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Division: septum diameter (nm), 16260 s",
+"shown": "200.0",
+"server": 200,
+"right": true,
+"unit": "",
+"basis": " | 200.0 t = 271.4 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Ribosomal subunits: 30S, 8040 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "",
+"basis": " | 0 t = 134.3 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "Ribosomal subunits: 50S, 26460 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "",
+"basis": " | 0 t = 441.3 min"
+},
+{
+"page": "whole cell",
+"kind": "chart, pointing at it",
+"where": "RNA polymerases, 19380 s",
+"shown": "100",
+"server": 100,
+"right": true,
+"unit": "",
+"basis": " | 100 t = 323.5 min"
+},
+{
+"page": "whole cell",
+"kind": "dry mass start",
+"where": "mgen_s0",
+"shown": "3.94",
+"server": 3.9350478101537663,
+"right": true,
+"unit": "fg",
+"basis": "dry mass of one cell"
+},
+{
+"page": "whole cell",
+"kind": "dry mass end",
+"where": "mgen_s0",
+"shown": "7.86",
+"server": 7.860000000020067,
+"right": true,
+"unit": "fg",
+"basis": "dry mass of one cell"
+},
+{
+"page": "whole cell",
+"kind": "dry mass fold",
+"where": "mgen_s0",
+"shown": "2.00",
+"server": 1.99743443516457,
+"right": true,
+"unit": "×",
+"basis": "dry mass of one cell"
+},
+{
+"page": "whole cell",
+"kind": "duration min",
+"where": "mgen_s0",
+"shown": "539",
+"server": 539.0,
+"right": true,
+"unit": "min",
+"basis": "dry mass of one cell"
+},
+{
+"page": "whole cell",
+"kind": "doubling time",
+"where": "mgen_s0",
+"shown": "540",
+"server": 539.9999999980109,
+"right": true,
+"unit": "min",
+"basis": "from the dry-mass fold change"
+},
+{
+"page": "whole cell",
+"kind": "volume start",
+"where": "mgen_s0",
+"shown": "0.0119",
+"server": 0.011924387303496261,
+"right": true,
+"unit": "fL",
+"basis": "one cell"
+},
+{
+"page": "whole cell",
+"kind": "volume end",
+"where": "mgen_s0",
+"shown": "0.0238",
+"server": 0.02381818181824262,
+"right": true,
+"unit": "fL",
+"basis": "one cell"
+}
+],
+"charts": [
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Dry mass: dry mass",
+"series": "dry mass",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Dry mass: dry mass over the run",
+"points": 540,
+"not_recorded": 0,
+"drawn": 540,
+"first": 60,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05098101546428069,
+"axis_off": 0.003916438473083872,
+"axis_labels": [
+"0",
+"5"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Dry mass: RNA + protein + DNA, counted from the molecules",
+"series": "RNA + protein + DNA, counted from the molecules",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Dry mass: RNA + protein + DNA, counted from the molecules over the run",
+"points": 540,
+"not_recorded": 0,
+"drawn": 540,
+"first": 60,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05117973801296927,
+"axis_off": 0.00441560195662305,
+"axis_labels": [
+"0",
+"5"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Free-metabolite pools (a diagnostic, not part of dry mass)",
+"series": "free metabolites",
+"unit": "fg",
+"axis": [
+"fg"
+],
+"aria": "Free-metabolite pools (a diagnostic, not part of dry mass) over the run",
+"points": 540,
+"not_recorded": 0,
+"drawn": 540,
+"first": 60,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.051220180253949366,
+"axis_off": 0.002408300974309441,
+"axis_labels": [
+"0",
+"500",
+"1,000",
+"1,500"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Volume",
+"series": "volume",
+"unit": "fL",
+"axis": [
+"fL"
+],
+"aria": "Volume over the run",
+"points": 540,
+"not_recorded": 0,
+"drawn": 540,
+"first": 60,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.053671333767965734,
+"axis_off": 0.0,
+"axis_labels": [
+"0.015",
+"0.02"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Growth (relative to the unperturbed cell)",
+"series": "growth fraction",
+"unit": "",
+"axis": [],
+"aria": "Growth (relative to the unperturbed cell) over the run",
+"points": 540,
+"not_recorded": 0,
+"drawn": 540,
+"first": 60,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04836277571949665,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1",
+"2"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Chromosome replication: fraction copied",
+"series": "fraction copied",
+"unit": "",
+"axis": [],
+"aria": "Chromosome replication: fraction copied over the run",
+"points": 540,
+"not_recorded": 0,
+"drawn": 540,
+"first": 60,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05017905216395491,
+"axis_off": 0.0012473664741037283,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Chromosome replication: chromosome copies",
+"series": "chromosome copies",
+"unit": "",
+"axis": [],
+"aria": "Chromosome replication: chromosome copies over the run",
+"points": 540,
+"not_recorded": 0,
+"drawn": 540,
+"first": 60,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04836277571949665,
+"axis_off": 0.0490566037735789,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Chromosome replication: fraction segregated",
+"series": "fraction segregated",
+"unit": "",
+"axis": [],
+"aria": "Chromosome replication: fraction segregated over the run",
+"points": 540,
+"not_recorded": 0,
+"drawn": 540,
+"first": 60,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05575522259332999,
+"axis_off": 0.008094175809830517,
+"axis_labels": [
+"0",
+"0.5"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Division: contraction (fraction of the width pinched)",
+"series": "contraction (fraction of the width pinched)",
+"unit": "",
+"axis": [],
+"aria": "Division: contraction (fraction of the width pinched) over the run",
+"points": 540,
+"not_recorded": 0,
+"drawn": 540,
+"first": 60,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05575522259929855,
+"axis_off": 0.008094175805283044,
+"axis_labels": [
+"0",
+"0.5"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Division: septum diameter (nm)",
+"series": "septum diameter (nm)",
+"unit": "",
+"axis": [],
+"aria": "Division: septum diameter (nm) over the run",
+"points": 540,
+"not_recorded": 0,
+"drawn": 540,
+"first": 60,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.054786923834022616,
+"axis_off": 0.010891886551434027,
+"axis_labels": [
+"0",
+"200"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Ribosomal subunits: 30S",
+"series": "30S",
+"unit": "",
+"axis": [],
+"aria": "Ribosomal subunits: 30S over the run",
+"points": 540,
+"not_recorded": 0,
+"drawn": 540,
+"first": 60,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04836277571949665,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "Ribosomal subunits: 50S",
+"series": "50S",
+"unit": "",
+"axis": [],
+"aria": "Ribosomal subunits: 50S over the run",
+"points": 540,
+"not_recorded": 0,
+"drawn": 540,
+"first": 60,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04836277571949665,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "whole cell",
+"address": "cell",
+"title": "RNA polymerases",
+"series": "available RNA polymerases",
+"unit": "",
+"axis": [],
+"aria": "RNA polymerases over the run",
+"points": 540,
+"not_recorded": 0,
+"drawn": 540,
+"first": 60,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04836277571949665,
+"axis_off": null,
+"axis_labels": [
+"99",
+"100",
+"101"
+]
+}
+],
+"small": [],
+"nothing": [],
+"there": []
+}

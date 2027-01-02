@@ -1,0 +1,14 @@
+{
+ "id": "R199",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 898,
+ "failed": [
+  "tests.test_totals::test_a_total_that_agrees_with_the_forms_is_the_listeners"
+ ],
+ "seconds": 36.6,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

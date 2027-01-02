@@ -1,0 +1,25 @@
+{
+ "id": "control-3",
+ "stage": "only-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "survived",
+ "how": null,
+ "ran": 92,
+ "failed": [],
+ "seconds": 9.4,
+ "github": true,
+ "skipped": [
+  [
+   "tests.test_mgen_builders::test_a_genes_rna_is_of_the_kind_the_model_gives_it",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_mgen_builders::test_a_molecule_without_an_initial_count_has_no_total_rather_than_0",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ],
+  [
+   "tests.test_mgen_builders::test_a_proteins_half_life_is_the_time_half_of_it_takes_to_go",
+   "set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv"
+  ]
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "id": "R047",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 458,
+ "failed": [
+  "tests.test_comparison_plots::test_the_heatmap_holds_the_called_molecules_as_log2_fold_changes_against_the_reference"
+ ],
+ "seconds": 18.8,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

@@ -1,0 +1,1142 @@
+{
+"run": "mgen_s0",
+"model": "viva-mgen",
+"part": "views",
+"stopped": null,
+"values": [
+{
+"page": "genome",
+"kind": "first base",
+"where": "MG_185",
+"shown": "211,444",
+"server": 211444,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "last base",
+"where": "MG_185",
+"shown": "213,549",
+"server": 213549,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "length",
+"where": "MG_185",
+"shown": "2,106",
+"server": 2106,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "first base",
+"where": "MG_407",
+"shown": "510,836",
+"server": 510836,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "last base",
+"where": "MG_407",
+"shown": "509,460",
+"server": 509460,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "length",
+"where": "MG_407",
+"shown": "1,377",
+"server": 1377,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "first base",
+"where": "MG_111",
+"shown": "138,106",
+"server": 138106,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "last base",
+"where": "MG_111",
+"shown": "139,407",
+"server": 139407,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "length",
+"where": "MG_111",
+"shown": "1,302",
+"server": 1302,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "first base",
+"where": "MG_007",
+"shown": "9,156",
+"server": 9156,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "last base",
+"where": "MG_007",
+"shown": "9,917",
+"server": 9917,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "length",
+"where": "MG_007",
+"shown": "762",
+"server": 762,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "first base",
+"where": "MG_230",
+"shown": "276,167",
+"server": 276167,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "last base",
+"where": "MG_230",
+"shown": "276,628",
+"server": 276628,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "length",
+"where": "MG_230",
+"shown": "462",
+"server": 462,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "first base",
+"where": "MG_055",
+"shown": "64,360",
+"server": 64360,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "last base",
+"where": "MG_055",
+"shown": "63,989",
+"server": 63989,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "length",
+"where": "MG_055",
+"shown": "372",
+"server": 372,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "first base",
+"where": "MG510",
+"shown": "403,381",
+"server": 403381,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "last base",
+"where": "MG510",
+"shown": "403,306",
+"server": 403306,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "length",
+"where": "MG510",
+"shown": "76",
+"server": 76,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "first base",
+"where": "MG_235",
+"shown": "279,799",
+"server": 279799,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "last base",
+"where": "MG_235",
+"shown": "280,674",
+"server": 280674,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "length",
+"where": "MG_235",
+"shown": "876",
+"server": 876,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "first base",
+"where": "MG_478",
+"shown": "189,492",
+"server": 189492,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "last base",
+"where": "MG_478",
+"shown": "189,956",
+"server": 189956,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "length",
+"where": "MG_478",
+"shown": "465",
+"server": 465,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "first base",
+"where": "MG_032",
+"shown": "36,977",
+"server": 36977,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "last base",
+"where": "MG_032",
+"shown": "38,977",
+"server": 38977,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "length",
+"where": "MG_032",
+"shown": "2,001",
+"server": 2001,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "dry_mass, step 518",
+"shown": "7.651",
+"server": 7.650958,
+"right": true,
+"unit": "fg",
+"basis": "dry mass"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "emergent_mass, step 518",
+"shown": "5.912",
+"server": 5.91184,
+"right": true,
+"unit": "fg",
+"basis": "RNA + protein + DNA, counted from the molecules"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "metabolite_mass, step 518",
+"shown": "1858",
+"server": 1857.645175,
+"right": true,
+"unit": "fg",
+"basis": "free metabolites"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "volume, step 518",
+"shown": "0.02319",
+"server": 0.023185,
+"right": true,
+"unit": "fL",
+"basis": "volume"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "growth_fraction, step 518",
+"shown": "1",
+"server": 1.0,
+"right": true,
+"unit": null,
+"basis": "growth fraction"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "replicated_fraction, step 518",
+"shown": "1",
+"server": 1.0,
+"right": true,
+"unit": null,
+"basis": "fraction copied"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "chromosome_copy, step 518",
+"shown": "2",
+"server": 2.0,
+"right": true,
+"unit": null,
+"basis": "chromosome copies"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "segregated_fraction, step 518",
+"shown": "0.4311",
+"server": 0.431119,
+"right": true,
+"unit": null,
+"basis": "fraction segregated"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "contraction_progress, step 518",
+"shown": "0.4311",
+"server": 0.431119,
+"right": true,
+"unit": null,
+"basis": "contraction (fraction of the width pinched)"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "septum_diameter, step 518",
+"shown": "113.8",
+"server": 113.77617,
+"right": true,
+"unit": null,
+"basis": "septum diameter (nm)"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "ribosome_30S, step 518",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": null,
+"basis": "30S"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "ribosome_50S, step 518",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": null,
+"basis": "50S"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "rna_pol, step 518",
+"shown": "100",
+"server": 100.0,
+"right": true,
+"unit": null,
+"basis": "available RNA polymerases"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "dry_mass, step 164",
+"shown": "4.857",
+"server": 4.857065,
+"right": true,
+"unit": "fg",
+"basis": "dry mass"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "emergent_mass, step 164",
+"shown": "3.747",
+"server": 3.747222,
+"right": true,
+"unit": "fg",
+"basis": "RNA + protein + DNA, counted from the molecules"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "metabolite_mass, step 164",
+"shown": "1856",
+"server": 1855.946679,
+"right": true,
+"unit": "fg",
+"basis": "free metabolites"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "volume, step 164",
+"shown": "0.01472",
+"server": 0.014718,
+"right": true,
+"unit": "fL",
+"basis": "volume"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "growth_fraction, step 164",
+"shown": "1",
+"server": 1.0,
+"right": true,
+"unit": null,
+"basis": "growth fraction"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "replicated_fraction, step 164",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": null,
+"basis": "fraction copied"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "chromosome_copy, step 164",
+"shown": "1",
+"server": 1.0,
+"right": true,
+"unit": null,
+"basis": "chromosome copies"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "segregated_fraction, step 164",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": null,
+"basis": "fraction segregated"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "contraction_progress, step 164",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": null,
+"basis": "contraction (fraction of the width pinched)"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "septum_diameter, step 164",
+"shown": "200",
+"server": 200.0,
+"right": true,
+"unit": null,
+"basis": "septum diameter (nm)"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "ribosome_30S, step 164",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": null,
+"basis": "30S"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "ribosome_50S, step 164",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": null,
+"basis": "50S"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "rna_pol, step 164",
+"shown": "100",
+"server": 100.0,
+"right": true,
+"unit": null,
+"basis": "available RNA polymerases"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "dry_mass, step 452",
+"shown": "7.029",
+"server": 7.029481,
+"right": true,
+"unit": "fg",
+"basis": "dry mass"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "emergent_mass, step 452",
+"shown": "5.064",
+"server": 5.063987,
+"right": true,
+"unit": "fg",
+"basis": "RNA + protein + DNA, counted from the molecules"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "metabolite_mass, step 452",
+"shown": "1857",
+"server": 1857.167808,
+"right": true,
+"unit": "fg",
+"basis": "free metabolites"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "volume, step 452",
+"shown": "0.0213",
+"server": 0.021301,
+"right": true,
+"unit": "fL",
+"basis": "volume"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "growth_fraction, step 452",
+"shown": "1",
+"server": 1.0,
+"right": true,
+"unit": null,
+"basis": "growth fraction"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "replicated_fraction, step 452",
+"shown": "0.8518",
+"server": 0.85184,
+"right": true,
+"unit": null,
+"basis": "fraction copied"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "chromosome_copy, step 452",
+"shown": "1",
+"server": 1.0,
+"right": true,
+"unit": null,
+"basis": "chromosome copies"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "segregated_fraction, step 452",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": null,
+"basis": "fraction segregated"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "contraction_progress, step 452",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": null,
+"basis": "contraction (fraction of the width pinched)"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "septum_diameter, step 452",
+"shown": "200",
+"server": 200.0,
+"right": true,
+"unit": null,
+"basis": "septum diameter (nm)"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "ribosome_30S, step 452",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": null,
+"basis": "30S"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "ribosome_50S, step 452",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": null,
+"basis": "50S"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "rna_pol, step 452",
+"shown": "100",
+"server": 100.0,
+"right": true,
+"unit": null,
+"basis": "available RNA polymerases"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "dry_mass, step 389",
+"shown": "6.483",
+"server": 6.483404,
+"right": true,
+"unit": "fg",
+"basis": "dry mass"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "emergent_mass, step 389",
+"shown": "4.841",
+"server": 4.841485,
+"right": true,
+"unit": "fg",
+"basis": "RNA + protein + DNA, counted from the molecules"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "metabolite_mass, step 389",
+"shown": "1857",
+"server": 1856.725455,
+"right": true,
+"unit": "fg",
+"basis": "free metabolites"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "volume, step 389",
+"shown": "0.01965",
+"server": 0.019647,
+"right": true,
+"unit": "fL",
+"basis": "volume"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "growth_fraction, step 389",
+"shown": "1",
+"server": 1.0,
+"right": true,
+"unit": null,
+"basis": "growth fraction"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "replicated_fraction, step 389",
+"shown": "0.6091",
+"server": 0.609081,
+"right": true,
+"unit": null,
+"basis": "fraction copied"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "chromosome_copy, step 389",
+"shown": "1",
+"server": 1.0,
+"right": true,
+"unit": null,
+"basis": "chromosome copies"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "segregated_fraction, step 389",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": null,
+"basis": "fraction segregated"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "contraction_progress, step 389",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": null,
+"basis": "contraction (fraction of the width pinched)"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "septum_diameter, step 389",
+"shown": "200",
+"server": 200.0,
+"right": true,
+"unit": null,
+"basis": "septum diameter (nm)"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "ribosome_30S, step 389",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": null,
+"basis": "30S"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "ribosome_50S, step 389",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": null,
+"basis": "50S"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "rna_pol, step 389",
+"shown": "100",
+"server": 100.0,
+"right": true,
+"unit": null,
+"basis": "available RNA polymerases"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "dry_mass, step 306",
+"shown": "5.828",
+"server": 5.82819,
+"right": true,
+"unit": "fg",
+"basis": "dry mass"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "emergent_mass, step 306",
+"shown": "4.503",
+"server": 4.503078,
+"right": true,
+"unit": "fg",
+"basis": "RNA + protein + DNA, counted from the molecules"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "metabolite_mass, step 306",
+"shown": "1856",
+"server": 1856.195369,
+"right": true,
+"unit": "fg",
+"basis": "free metabolites"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "volume, step 306",
+"shown": "0.01766",
+"server": 0.017661,
+"right": true,
+"unit": "fL",
+"basis": "volume"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "growth_fraction, step 306",
+"shown": "1",
+"server": 1.0,
+"right": true,
+"unit": null,
+"basis": "growth fraction"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "replicated_fraction, step 306",
+"shown": "0.2893",
+"server": 0.289256,
+"right": true,
+"unit": null,
+"basis": "fraction copied"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "chromosome_copy, step 306",
+"shown": "1",
+"server": 1.0,
+"right": true,
+"unit": null,
+"basis": "chromosome copies"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "segregated_fraction, step 306",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": null,
+"basis": "fraction segregated"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "contraction_progress, step 306",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": null,
+"basis": "contraction (fraction of the width pinched)"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "septum_diameter, step 306",
+"shown": "200",
+"server": 200.0,
+"right": true,
+"unit": null,
+"basis": "septum diameter (nm)"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "ribosome_30S, step 306",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": null,
+"basis": "30S"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "ribosome_50S, step 306",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": null,
+"basis": "50S"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "rna_pol, step 306",
+"shown": "100",
+"server": 100.0,
+"right": true,
+"unit": null,
+"basis": "available RNA polymerases"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "dry_mass, step 140",
+"shown": "4.71",
+"server": 4.709717,
+"right": true,
+"unit": "fg",
+"basis": "dry mass"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "emergent_mass, step 140",
+"shown": "3.447",
+"server": 3.447046,
+"right": true,
+"unit": "fg",
+"basis": "RNA + protein + DNA, counted from the molecules"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "metabolite_mass, step 140",
+"shown": "1857",
+"server": 1857.346728,
+"right": true,
+"unit": "fg",
+"basis": "free metabolites"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "volume, step 140",
+"shown": "0.01427",
+"server": 0.014272,
+"right": true,
+"unit": "fL",
+"basis": "volume"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "growth_fraction, step 140",
+"shown": "1",
+"server": 1.0,
+"right": true,
+"unit": null,
+"basis": "growth fraction"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "replicated_fraction, step 140",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": null,
+"basis": "fraction copied"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "chromosome_copy, step 140",
+"shown": "1",
+"server": 1.0,
+"right": true,
+"unit": null,
+"basis": "chromosome copies"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "segregated_fraction, step 140",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": null,
+"basis": "fraction segregated"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "contraction_progress, step 140",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": null,
+"basis": "contraction (fraction of the width pinched)"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "septum_diameter, step 140",
+"shown": "200",
+"server": 200.0,
+"right": true,
+"unit": null,
+"basis": "septum diameter (nm)"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "ribosome_30S, step 140",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": null,
+"basis": "30S"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "ribosome_50S, step 140",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": null,
+"basis": "50S"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "rna_pol, step 140",
+"shown": "100",
+"server": 100.0,
+"right": true,
+"unit": null,
+"basis": "available RNA polymerases"
+},
+{
+"page": "process map",
+"kind": "molecules per time step",
+"where": "allocator → translation",
+"shown": "114k",
+"server": 113995.57852452129,
+"right": true,
+"unit": "molecules per time step",
+"basis": "estimated, not traced"
+},
+{
+"page": "process map",
+"kind": "molecules per time step",
+"where": "allocator → supercoiling",
+"shown": "71",
+"server": 70.97830292768735,
+"right": true,
+"unit": "molecules per time step",
+"basis": "estimated, not traced"
+},
+{
+"page": "process map",
+"kind": "molecules per time step",
+"where": "allocator → ftsz",
+"shown": "0.90",
+"server": 0.9029569601929108,
+"right": true,
+"unit": "molecules per time step",
+"basis": "estimated, not traced"
+},
+{
+"page": "process map",
+"kind": "molecules per time step",
+"where": "transcription → rna decay",
+"shown": "42",
+"server": 41.78333333333333,
+"right": true,
+"unit": "molecules per time step",
+"basis": "estimated, not traced"
+},
+{
+"page": "process map",
+"kind": "molecules per time step",
+"where": "translation → protein decay",
+"shown": "289",
+"server": 289.2462962962963,
+"right": true,
+"unit": "molecules per time step",
+"basis": "estimated, not traced"
+}
+],
+"charts": [],
+"small": [],
+"nothing": [],
+"there": []
+}

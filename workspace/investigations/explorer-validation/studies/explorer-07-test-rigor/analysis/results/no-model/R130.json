@@ -1,0 +1,14 @@
+{
+ "id": "R130",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 301,
+ "failed": [
+  "tests.test_browser_record::test_a_recording_runs_the_recorder_on_the_model_and_lands_in_the_runs_folder"
+ ],
+ "seconds": 36.3,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

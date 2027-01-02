@@ -1,0 +1,14 @@
+{
+ "id": "T325",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 626,
+ "failed": [
+  "tests.test_metabolic_network::test_every_reaction_is_placed_and_pathways_come_first"
+ ],
+ "seconds": 22.4,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

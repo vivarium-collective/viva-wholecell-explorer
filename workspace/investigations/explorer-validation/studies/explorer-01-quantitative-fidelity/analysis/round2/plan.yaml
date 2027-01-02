@@ -1,0 +1,22 @@
+# Study 1, round 2: the same comparisons and the same six limits, on a version of the Explorer with the faults of round 1 fixed.
+# Written on 2026-12-31, after round 1 was graded and before round 2 was run. Agreed with Rashmi. Round 1 stays on record as it is.
+explorer_commit: 81d6549  # main with #156 to #159 merged. Committed before anything was compared
+seed: 20270102            # new random draws, so that the pages and molecules read are not the ones that were fixed
+
+same_as_round_1: "recordings, reference, what is compared, how many, the control of 20 altered values, and every limit (../plan.yaml)"
+
+changed_since_round_1:
+  net_change_of_amounts_that_are_not_whole:
+    was: "zero only equals zero"
+    now: "a net change of an amount that is not a whole number is right if it differs from the raw one by at most 1e-6 of the largest
+      raw amount of that molecule in the run. Whole numbers must still be equal, and every other continuous value is judged as before"
+    why: "Round 1 prompted this. Two net changes of viva-mgen were shown as 0 where the model's own first and last amounts differ by
+      about 4e-16, which is the rounding of the computer's arithmetic. A difference of two nearly equal amounts cannot be more exact
+      than the amounts themselves. This is looser than round 1's rule, and round 1's result does not change"
+    also_reported: "how many net changes pass only because of this rule, and the largest of them"
+  small_charts:
+    was: "a small chart with fewer than 50 points was not read, so the tiny charts of 48 averages on reaction pages were missed"
+    now: "every small chart is read, whatever its number of points, and is right only if it draws every recorded step"
+    why: "a gap in the page reader of round 1. This is stricter"
+
+result: "The study's answer is that of the latest complete round. Every round stays visible, with the version it tested."

@@ -1,0 +1,14 @@
+{
+ "id": "T703",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 460,
+ "failed": [
+  "tests.test_comparison_plots::test_a_slice_is_the_mean_of_the_ticks_recorded_in_it_and_a_missing_one_counts_for_nothing"
+ ],
+ "seconds": 23.2,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

@@ -1,0 +1,14 @@
+{
+ "id": "T824",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 192,
+ "failed": [
+  "tests.test_browser_no_invented_values::test_a_generation_slice_with_no_recorded_tick_adds_nothing_to_the_lineage_map"
+ ],
+ "seconds": 19.2,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

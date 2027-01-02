@@ -1,0 +1,14 @@
+{
+ "id": "R009",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 32,
+ "failed": [
+  "tests.test_browser_ask::test_the_checker_matches_cited_numbers_and_flags_the_rest"
+ ],
+ "seconds": 4.7,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

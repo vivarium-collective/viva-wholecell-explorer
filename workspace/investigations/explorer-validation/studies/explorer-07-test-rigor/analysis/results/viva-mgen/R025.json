@@ -1,0 +1,14 @@
+{
+ "id": "R025",
+ "stage": "viva-mgen",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "survived",
+ "how": null,
+ "ran": 120,
+ "failed": [],
+ "seconds": 327.4,
+ "github": true,
+ "failed_once_by_chance": [
+  "tests.test_browser_walk::test_the_whole_genome_and_the_close_up_share_their_width_by_a_handle"
+ ]
+}

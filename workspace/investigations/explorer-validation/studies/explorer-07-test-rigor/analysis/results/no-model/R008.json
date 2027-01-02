@@ -1,0 +1,14 @@
+{
+ "id": "R008",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 52,
+ "failed": [
+  "tests.test_browser_ask_plot::test_a_whole_number_field_with_no_unit_is_a_count_and_a_fraction_is_not"
+ ],
+ "seconds": 4.1,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

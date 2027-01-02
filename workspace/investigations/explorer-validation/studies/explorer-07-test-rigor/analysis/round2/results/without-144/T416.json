@@ -1,0 +1,14 @@
+{
+ "id": "T416",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 805,
+ "failed": [
+  "tests.test_player::test_an_mrnas_cuts_and_removals_worked_out_from_its_counts_are_those_that_happened"
+ ],
+ "seconds": 26.8,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

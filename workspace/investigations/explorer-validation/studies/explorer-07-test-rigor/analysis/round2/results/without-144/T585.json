@@ -1,0 +1,14 @@
+{
+ "id": "T585",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 338,
+ "failed": [
+  "tests.test_browser_replays::test_replays_asked_for_while_one_runs_wait_in_a_queue"
+ ],
+ "seconds": 19.4,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

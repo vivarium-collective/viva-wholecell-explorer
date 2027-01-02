@@ -1,0 +1,12 @@
+# Study 3, round 2: every place that shows a difference between basal_s0 and with_aa_s0, one run each. The same 11 as in round 1.
+comparison table and volcano plot: {page: onerep/R1, says: "One replicate per variant, so not tested."}
+heatmap: {page: onerep/R2, says: "log2 fold change per replicate (untested)"}
+one molecule's plot: {page: onerep/R3, says: "untested (no replicate variance)"}
+list with the comparison open: {page: onerep/R4, says: "not tested in comparison amino-acids-one-replicate: one replicate per variant"}
+list with the second run beside it: {page: onerep/R10, says: "not tested"}
+a molecule's page: {page: onerep/R5, says: "Not tested: one run on each side"}
+contributions to the difference: {page: onerep/R8, says: "Not tested: one run on each side"}
+measurements: {page: onerep/R6, says: "not tested"}
+genome colours: {page: onerep/R7n, says: "one cell each, so small differences can be chance"}
+download of the comparison: {file: "comparison.csv", says: "minimal (n=1), amino acids (n=1)"}
+download of a list with the comparison: {file: "list.csv", says: "1 vs 1,not tested"}

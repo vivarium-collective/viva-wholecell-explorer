@@ -1,0 +1,54 @@
+# After #181: 5 fresh places and the spot check, drawn by draw.py before any copy was damaged for them.
+fresh:
+  I19:
+    type: renamed or repeated id
+    page: browse
+    what: renamed metabolite
+    q: run=basal_s0
+    h: browse=metabolites
+    item: CPD-4211
+  I20:
+    type: renamed or repeated id
+    page: browse
+    what: renamed metabolite
+    q: run=basal_s0
+    h: browse=metabolites
+    item: AMINO-HYDROXYMETHYL-METHYL-PYR-P
+  N21:
+    type: no value
+    page: id
+    what: one reaction's flux, its page
+    q: run=mgen_s0
+    h: id=reaction:AMPEP9
+    item: AMPEP9
+    steps:
+    - 95
+    - 194
+  N22:
+    type: no value
+    page: browse
+    what: one reaction's flux, the list
+    q: run=mgen_s0
+    h: browse=reactions
+    item: AMPEP9
+    steps:
+    - 95
+    - 194
+  C17:
+    type: column removed
+    page: browse
+    what: the file of reaction fluxes
+    q: run=mgen_s0
+    h: browse=reactions
+    column: reaction_fluxes.npz
+spot_check:
+- C1
+- C12
+- G1
+- G2
+- I12
+- I14
+- I17
+- I3
+- N11
+- N7

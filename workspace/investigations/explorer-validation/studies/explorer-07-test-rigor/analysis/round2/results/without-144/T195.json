@@ -1,0 +1,14 @@
+{
+ "id": "T195",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 532,
+ "failed": [
+  "tests.test_contribution_steps::test_what_is_upstream_of_the_initiations"
+ ],
+ "seconds": 19.9,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

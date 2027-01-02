@@ -1,0 +1,14 @@
+{
+ "id": "R051",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 533,
+ "failed": [
+  "tests.test_contribution_steps::test_a_subunit_limits_a_complex_only_when_it_is_used_up"
+ ],
+ "seconds": 20.6,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

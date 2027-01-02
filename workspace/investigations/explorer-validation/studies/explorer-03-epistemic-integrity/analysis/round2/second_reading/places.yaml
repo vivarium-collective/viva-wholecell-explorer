@@ -1,0 +1,161 @@
+# The second reading's 20 fresh places, drawn by draw.py before any copy was damaged for them.
+N15:
+  type: no value
+  page: measure
+  what: total rna init
+  q: run=basal_s0
+  h: measure
+  column: listeners__ribosome_data__total_rna_init
+  seconds:
+  - 540
+  - 639
+N16:
+  type: no value
+  page: cell
+  what: number of oric
+  q: run=basal_s0
+  h: cell
+  column: listeners__replication_data__number_of_oric
+  seconds:
+  - 1090
+  - 1189
+N17:
+  type: no value
+  page: recorded
+  what: did stall
+  q: run=basal_s0
+  h: recorded=listeners__rnap_data__did_stall
+  column: listeners__rnap_data__did_stall
+  seconds:
+  - 223
+  - 322
+N18:
+  type: no value
+  page: plots
+  what: termination loss
+  q: run=basal_s0
+  h: plots=listeners__rnap_data__termination_loss
+  column: listeners__rnap_data__termination_loss
+  seconds:
+  - 625
+  - 724
+G15:
+  type: not replayed
+  page: id
+  what: its rate
+  q: run=recorded:main_basal_seed2_10gen_reference:5
+  h: id=reaction:2.6.1.82-RXN
+  generation: 5
+  item: 2.6.1.82-RXN
+G16:
+  type: not replayed
+  page: id
+  what: what formed it
+  q: run=recorded:main_basal_seed2_10gen_reference:5
+  h: id=ANSA-CPLX
+  generation: 5
+  item: ANSA-CPLX
+G17:
+  type: not replayed
+  page: id
+  what: what made and used it
+  q: run=recorded:main_basal_seed2_10gen_reference:5
+  h: id=CARBON-DIOXIDE
+  generation: 5
+  item: CARBON-DIOXIDE
+G18:
+  type: not replayed
+  page: browse
+  what: production by FBA reactions, in Metabolites
+  q: run=recorded:main_basal_seed2_10gen_reference:5
+  h: browse=metabolites
+  generation: 5
+  item: null
+I15:
+  type: renamed or repeated id
+  page: browse
+  what: renamed metabolite
+  q: run=basal_s0
+  h: browse=metabolites
+  item: CAMP
+I16:
+  type: renamed or repeated id
+  page: groups
+  what: renamed protein
+  q: run=basal_s0
+  h: groups=amino-acids-one-replicate
+  item: DMBPPRIBOSYLTRANS-MONOMER
+I17:
+  type: renamed or repeated id
+  page: player
+  what: renamed complex
+  q: run=basal_s0
+  h: player/CPLX0-12269
+  item: CPLX0-12269
+I18:
+  type: renamed or repeated id
+  page: id
+  what: renamed protein
+  q: run=basal_s0
+  h: id=ALPHACOMP-MONOMER
+  item: ALPHACOMP-MONOMER
+U15:
+  type: no unit
+  page: cell
+  what: inner membrane mass
+  q: run=basal_s0
+  h: cell
+  column: listeners__mass__inner_membrane_mass
+U16:
+  type: no unit
+  page: plots
+  what: rela conc
+  q: run=basal_s0
+  h: plots=listeners__growth_limits__rela_conc
+  column: listeners__growth_limits__rela_conc
+U17:
+  type: no unit
+  page: measure
+  what: dna mass
+  q: run=basal_s0
+  h: measure
+  column: listeners__mass__dna_mass
+U18:
+  type: no unit
+  page: listener
+  what: rRna mass
+  q: run=basal_s0
+  h: listener=mass
+  column: listeners__mass__rRna_mass
+E15:
+  type: edited run
+  page: groups
+  what: one value, by 1% or one molecule
+  q: run=basal_E15
+  h: groups=edited-run
+  second: 323
+  item: DXPREDISOM-MONOMER
+E16:
+  type: edited run
+  page: differs
+  what: one value, by 1% or one molecule
+  q: run=basal_E16&compare=with_aa_s0
+  h: differs
+  second: 1161
+  item: E1O-MONOMER
+E17:
+  type: edited run
+  page: browse
+  what: one value, by 1% or one molecule
+  q: run=basal_E17
+  h: browse=metabolites
+  second: 535
+  item: ARG
+E18:
+  type: edited run
+  page: metabolism
+  what: one value, by 1% or one molecule
+  q: run=basal_E18
+  h: metabolism
+  second: 1546
+  column: listeners__fba_results__reaction_fluxes

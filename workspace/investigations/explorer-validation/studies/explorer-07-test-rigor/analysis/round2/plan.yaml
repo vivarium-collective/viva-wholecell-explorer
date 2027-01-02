@@ -1,0 +1,103 @@
+# Study 7, round 2: do the tests added in pull request #144 notice faults that nobody had seen? Written on 2026-12-31, before any
+# of its faults was tried. Round 1 (the plan.yaml one folder up) stays as it is. Every round uses new faults.
+explorer_commit: 7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29     # main with #144, which changed no Explorer code
+
+random_faults:
+  seed: 20261231
+  number: 1000
+  id_starts_with: T
+  at_least_per_module: 0      # every place is equally likely, so that a share of these faults estimates the share of all places
+  not_the_places_of: [../random_faults.json, ../seeded_faults.json]     # the tests of #144 were written knowing those
+  modules: [anomalies, ask, behaviour, catalog, comparison_routes, comparisons, contribution_steps, contributions, datachecks,
+            differences, genome_routes, ledger, ledger_mgen, ledger_vecoli, lineages, measurements, metabolism_routes, network,
+            network_routes, player_routes, polymerases, recorded, regulation, replay_generation, replays, run_view, samples,
+            server, stats, stores, totals]       # the same as in round 1
+
+# A fault goes to the second stage only if the first did not notice it. #144 only added tests, so "with them" is the two together.
+stages:
+  without-144: {where: GitHub, what: "the whole test suite without a model, less the tests of #144", leave_out: &added [
+    tests/test_browser_behaviour.py::test_a_side_with_one_complete_lineage_is_compared_over_complete_generations,
+    tests/test_browser_replays.py::test_a_run_whose_study_is_gone_or_has_no_database_has_no_workbench_record,
+    tests/test_comparisons.py::test_a_molecule_a_replicate_did_not_record_is_left_out_of_its_mean_not_counted_as_zero,
+    tests/test_comparisons.py::test_only_a_molecule_that_could_not_be_tested_differs_by_its_fold_change_alone,
+    tests/test_comparisons.py::test_what_is_read_from_a_lineage_is_kept_in_the_index_folder_not_beside_it,
+    tests/test_comparisons.py::test_the_quantities_to_compare_include_what_the_catalog_lists_by_name_and_unit,
+    tests/test_matching.py::test_a_key_shared_on_one_side_only_through_another_is_ambiguous,
+    tests/test_matching.py::test_a_unit_with_a_gene_of_no_known_name_is_not_paired_by_the_others,
+    tests/test_matching.py::test_a_reaction_with_a_participant_of_no_known_match_is_not_paired_by_the_others,
+    tests/test_metabolic_network.py::test_beside_a_pathway_list_the_other_reactions_are_one_section_and_not_numbered,
+    tests/test_mgen_builders.py::test_a_genes_rna_is_of_the_kind_the_model_gives_it,
+    tests/test_mgen_builders.py::test_a_molecule_without_an_initial_count_has_no_total_rather_than_0,
+    tests/test_mgen_builders.py::test_a_proteins_half_life_is_the_time_half_of_it_takes_to_go,
+    tests/test_page_code.py::test_a_concentration_is_written_in_the_unit_it_is_scaled_to,
+    tests/test_page_code.py::test_a_transcription_units_bins_start_at_their_time_and_are_given_per_minute,
+    tests/test_page_code.py::test_a_contribution_is_in_the_unit_that_was_compared,
+    tests/test_page_code.py::test_the_last_minutes_sum_is_blank_while_a_step_in_it_was_not_recorded,
+    tests/test_page_code.py::test_a_gene_is_higher_in_the_run_that_has_more_of_it,
+    tests/test_page_code.py::test_what_goes_into_the_cell_is_uptake_and_what_goes_out_secretion,
+    tests/test_page_code.py::test_the_maps_difference_is_the_compared_run_less_this_one,
+    tests/test_page_code.py::test_past_the_end_of_the_compared_run_the_map_has_nothing_to_compare,
+    tests/test_page_code.py::test_a_networks_difference_reads_each_run_at_the_reactions_own_place,
+    tests/test_page_code.py::test_a_change_that_was_tested_is_marked_only_when_significant,
+    tests/test_page_code.py::test_a_molecule_is_paired_with_its_own_compartments_form_or_the_only_one,
+    tests/test_page_code.py::test_a_panel_compares_the_same_generation_or_says_it_was_not_replayed,
+    tests/test_page_code.py::test_a_generation_begins_where_the_ones_before_it_end,
+    tests/test_page_code.py::test_the_heatmaps_rows_are_read_at_their_own_place_after_ordering,
+    tests/test_page_code.py::test_a_factors_fold_change_on_a_unit_is_its_own_not_another_factors,
+    tests/test_page_code.py::test_a_mediums_page_shows_the_runs_exchange_only_beside_the_runs_own_medium,
+    tests/test_page_code.py::test_ribosomes_that_end_are_not_labelled_as_going_on,
+    tests/test_page_code.py::test_only_reactions_the_flux_solver_targets_are_counted_as_targets,
+    tests/test_player.py::test_the_first_tick_of_a_unit_is_given_where_it_was_recorded,
+    tests/test_player.py::test_a_processs_reactions_are_listed_by_what_they_make_the_most_made_first,
+    tests/test_player.py::test_a_reactions_molecules_are_used_made_or_also_made,
+    tests/test_player.py::test_the_proteins_being_made_are_named_by_the_models_index,
+    tests/test_right_values.py::test_the_doubling_time_is_the_time_the_mass_takes_to_double,
+    tests/test_right_values.py::test_an_initiation_is_at_the_step_the_origins_rise_with_the_mass_just_before_it,
+    tests/test_right_values.py::test_a_reactions_rate_is_forward_minus_reverse,
+    tests/test_right_values.py::test_a_runs_generation_time_is_its_recorded_span,
+    tests/test_right_values.py::test_a_time_steps_trace_shows_what_was_asked_for_and_granted_in_that_step,
+    tests/test_right_values.py::test_a_protein_in_a_complex_once_is_not_called_free,
+    tests/test_right_values.py::test_an_mrnas_net_change_mean_and_time_present,
+    tests/test_right_values.py::test_an_equilibrium_reactions_net_is_its_rate_over_each_steps_length,
+    tests/test_right_values.py::test_a_runs_volume_is_its_first_last_and_mean,
+    tests/test_right_values.py::test_a_list_per_volume_keeps_its_rows_and_names_the_run_without_a_volume,
+    tests/test_right_values.py::test_what_the_medium_lacks_is_listed_last,
+    tests/test_right_values.py::test_a_run_is_compared_with_the_run_asked_for_and_with_main_when_none_is,
+    tests/test_right_values.py::test_a_measurement_the_run_lacks_is_shown_under_its_own_listener,
+    tests/test_right_values.py::test_each_recorded_list_says_what_one_value_of_it_is,
+    tests/test_right_values.py::test_a_metabolites_use_is_split_by_reaction_where_fluxes_were_recorded,
+    tests/test_right_values.py::test_a_new_recording_is_made_with_the_seed_asked_for,
+    tests/test_right_values.py::test_a_lists_filters_keep_what_their_label_says,
+    tests/test_right_values.py::test_metabolisms_made_and_used_are_not_swapped,
+    tests/test_right_values.py::test_the_reaction_list_filters_only_by_the_types_it_has,
+    tests/test_right_values.py::test_a_complex_names_its_scarcest_subunit_and_the_unrecorded_are_counted_once,
+    tests/test_right_values.py::test_an_amino_acids_constants_are_listed_with_their_values_and_the_missing_left_out,
+    tests/test_right_values.py::test_a_target_concentration_is_given_in_micromolar,
+    tests/test_right_values.py::test_only_a_first_value_of_zero_has_no_percent_change,
+    tests/test_right_values.py::test_a_written_number_is_read_with_the_decimals_it_shows,
+    tests/test_right_values.py::test_an_error_logged_once_has_no_count_and_one_logged_twice_does,
+    tests/test_right_values.py::test_transcription_factor_binding_is_checked_wherever_it_was_recorded,
+    tests/test_right_values.py::test_a_flux_not_recorded_at_a_step_is_blank_not_zero,
+    tests/test_right_values.py::test_a_models_pathway_list_is_read_where_it_is_kept,
+    tests/test_right_values.py::test_the_networks_layout_is_kept_in_the_index_folder_not_the_models,
+    tests/test_right_values.py::test_a_recorded_generation_opens_its_own_lineage_not_one_whose_name_begins_the_same,
+    tests/test_right_values.py::test_opening_a_recorded_generation_writes_nothing_in_its_lineage,
+    tests/test_right_values.py::test_a_database_is_opened_for_reading_only,
+    tests/test_right_values.py::test_converting_a_database_works_only_in_the_explorers_own_folder,
+    tests/test_right_values.py::test_a_list_of_whole_and_decimal_numbers_is_kept_whole,
+    tests/test_stats.py::test_each_step_is_the_later_variant_against_the_one_before_it,
+  ]}
+  only-144: {where: GitHub, what: "the tests of #144 alone, without a model", tests: *added}
+timeout_s: {without-144: 600, only-144: 600}
+control_repeats: 3
+left_out_tests: ["tests/test_browser_walk.py::test_the_whole_genome_and_the_close_up_share_their_width_by_a_handle"]     # as in round 1
+
+counting: "as in round 1: a failure must happen again, in the same test, to count; an error is run again and never counted as noticed"
+limit:
+  gain_above: 0.02            # the 95% interval (Wilson) of the share noticed only with the tests of #144 lies wholly above this
+  why: "Chosen, not from a paper, and approved by Rashmi before the run. With 1,000 faults it needs at least 29 more to be noticed."
+expected: "A guess by Claude, before the run: 2 to 6 points, so it may well fail."
+not_measured:
+  - "the page's own code: these faults are in Python only, so the 19 page tests of #144 are not judged"
+  - "the tests that need viva-mgen or v2ecoli"
+  - "which of the missed faults a user could see: they are not sorted, so round 1's limits cannot be read from this round"

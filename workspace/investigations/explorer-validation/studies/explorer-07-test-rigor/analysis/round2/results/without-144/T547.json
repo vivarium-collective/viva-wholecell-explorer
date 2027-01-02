@@ -1,0 +1,14 @@
+{
+ "id": "T547",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 601,
+ "failed": [
+  "tests.test_ledger_vivarium_core::test_a_vecoli_generations_replay_plan_checks_its_command_state_and_build"
+ ],
+ "seconds": 22.8,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

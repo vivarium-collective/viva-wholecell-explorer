@@ -1,0 +1,117 @@
+{
+ "faults": {
+  "K1": {
+   "check": "process_names",
+   "answers": {
+    "process_names": false,
+    "ids_once": true,
+    "flux_order": false,
+    "exchange_order": true,
+    "tf_binding": true
+   },
+   "says": "not among this run's processes: ecoli-metabolism (the metabolism split and uptake)",
+   "caught": true
+  },
+  "K2": {
+   "check": "process_names",
+   "answers": {
+    "process_names": false,
+    "ids_once": true,
+    "flux_order": true,
+    "exchange_order": true,
+    "tf_binding": null
+   },
+   "says": "not among this run's processes: ecoli-tf-binding (transcription factors bound to promoters), ecoli-transcript-initiation (transcription initiations)",
+   "caught": true
+  },
+  "K3": {
+   "check": "flux_order",
+   "answers": {
+    "process_names": true,
+    "ids_once": true,
+    "flux_order": false,
+    "exchange_order": false,
+    "tf_binding": true
+   },
+   "says": "flux-balance residual (change left unexplained by the fluxes) above rounding tolerance for 808 of 811 metabolites (max 77,290,681 molecules per time step, Pi[e]): the reaction order, sign or units may have changed",
+   "caught": true
+  },
+  "K4": {
+   "check": "flux_order",
+   "answers": {
+    "process_names": true,
+    "ids_once": true,
+    "flux_order": false,
+    "exchange_order": false,
+    "tf_binding": true
+   },
+   "says": "flux-balance residual (change left unexplained by the fluxes) above rounding tolerance for 192 of 194 metabolites (max 27,696,025 molecules per time step, WATER[c]): the reaction order, sign or units may have changed",
+   "caught": true
+  },
+  "K5": {
+   "check": "exchange_order",
+   "answers": {
+    "process_names": true,
+    "ids_once": true,
+    "flux_order": false,
+    "exchange_order": false,
+    "tf_binding": true
+   },
+   "says": "largest uptake (XANTHINE[p]): residual 9,122,449 molecules per time step; the exchange order, sign or units may have changed",
+   "caught": true
+  },
+  "K6": {
+   "check": "exchange_order",
+   "answers": {
+    "process_names": true,
+    "ids_once": true,
+    "flux_order": false,
+    "exchange_order": false,
+    "tf_binding": true
+   },
+   "says": "largest uptake (PROTON[p]): residual 1,388,598 molecules per time step; the exchange order, sign or units may have changed",
+   "caught": true
+  },
+  "K7": {
+   "check": "tf_binding",
+   "answers": {
+    "process_names": true,
+    "ids_once": true,
+    "flux_order": true,
+    "exchange_order": true,
+    "tf_binding": false
+   },
+   "says": "tf-unbinding release equals the previous time step's tf-binding on only 0% of time steps for arcA (threshold 75%): bound counts may no longer be what it releases",
+   "caught": true
+  },
+  "K8": {
+   "check": "tf_binding",
+   "answers": {
+    "process_names": true,
+    "ids_once": true,
+    "flux_order": true,
+    "exchange_order": true,
+    "tf_binding": false
+   },
+   "says": "tf-unbinding release equals the previous time step's tf-binding on only 4% of time steps for lrp (threshold 75%): bound counts may no longer be what it releases",
+   "caught": true
+  }
+ },
+ "unaltered": {
+  "basal_s0": {
+   "process_names": true,
+   "ids_once": true,
+   "flux_order": true,
+   "exchange_order": true,
+   "tf_binding": true
+  },
+  "with_aa_s0": {
+   "process_names": true,
+   "ids_once": true,
+   "flux_order": true,
+   "exchange_order": true,
+   "tf_binding": true
+  }
+ },
+ "unaltered_pass": true
+}

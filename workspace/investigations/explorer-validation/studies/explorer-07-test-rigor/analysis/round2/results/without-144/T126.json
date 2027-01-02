@@ -1,0 +1,14 @@
+{
+ "id": "T126",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 497,
+ "failed": [
+  "tests.test_compartments::test_a_list_filtered_to_a_compartment_keeps_what_is_in_it_and_several_are_any_of"
+ ],
+ "seconds": 24.0,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

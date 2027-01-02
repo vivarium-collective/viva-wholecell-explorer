@@ -1,0 +1,14 @@
+{
+ "id": "T352",
+ "stage": "only-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 33,
+ "failed": [
+  "tests.test_player::test_the_proteins_being_made_are_named_by_the_models_index"
+ ],
+ "seconds": 7.2,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

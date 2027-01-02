@@ -1,0 +1,14 @@
+{
+ "id": "T442",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 789,
+ "failed": [
+  "tests.test_player::test_what_is_given_back_is_checked_against_what_the_proteins_gone_are_made_of"
+ ],
+ "seconds": 22.5,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

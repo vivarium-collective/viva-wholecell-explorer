@@ -1,0 +1,323 @@
+schema_version: 4
+name: explorer-04-non-interference
+title: Non-interference with models and runs
+investigation: explorer-validation
+created: '2026-12-28'
+kind: confirmatory
+topic: software validation
+status: running
+phase: Simulate
+design_status: approved
+implementation_status: in_progress
+simulation_status: partial
+evaluation_status: not_evaluated
+gate_status: pending
+execution_status: running
+expert_review_status: approved
+confidence: Planned
+question: Does using the Explorer change model code, a model build or an existing run, and does recording a run
+  change the simulation?
+hypothesis: 'It changes neither: the Explorer writes only in its own declared folders. It is not purely read-only,
+  since it records and replays runs and saves and deletes comparisons.'
+purpose:
+  question: Does using the Explorer change model code, a model build or an existing run, and does recording a run
+    change the simulation?
+  mechanism: SHA-256 of every file in disposable copies of the checkouts, builds and runs, before and after a session
+    that uses every page and every request type, including record, replay, compare, save, delete and chat. Separately,
+    the same seed is simulated with and without the recorder.
+  expected_outcome: 'It changes neither: the Explorer writes only in its own declared folders. It is not purely
+    read-only, since it records and replays runs and saves and deletes comparisons.'
+experiment: SHA-256 of every file in disposable copies of the checkouts, builds and runs, before and after a session
+  that uses every page and every request type, including record, replay, compare, save, delete and chat. Separately,
+  the same seed is simulated with and without the recorder.
+simulator:
+  package: v2ecoli
+  note: The models live in their own repositories, not in this one. The version used is recorded before the first
+    run.
+conditions:
+  baseline:
+    name: v2ecoli
+    composite: v2ecoli.composites.ecoli_baseline.ecoli_baseline
+    params: {}
+  variants:
+  - name: vEcoli
+    composite: v2ecoli.composites.vecoli.vecoli
+    params: {}
+    description: The Explorer opened on vEcoli.
+  - name: viva-mgen
+    composite: viva_mgen.composites.mgen.mycoplasma_genitalium
+    params: {}
+    description: The Explorer opened on viva-mgen.
+  model_settings:
+  - name: explorer_commit
+    value: 8631d3e6230418ea6675d92de56b417d5bc4acee
+    description: The frozen commit of Explorer main under test. It was 38e0519 until 2026-12-31, when study 3 found faults in it
+      (issues 163 to 165). Set on 2027-01-02, before any run of this study, to the corrected version that study 3 passed on.
+pipeline_gate:
+  prerequisites: []
+units_and_time:
+  tick: as recorded by each model; no time conversion is made by the study
+  quantities:
+    counts: molecules per cell
+    differences: dimensionless, relative unless stated
+preregistered:
+  declared_before_runs: true
+  date: '2026-12-28'
+  thresholds:
+    sources-unchanged:
+      op: predicate
+      statement: '0'
+    writes-only-where-declared:
+      op: predicate
+      statement: '0'
+    git-status-unchanged:
+      op: predicate
+      statement: identical
+    path-escape-refused:
+      op: predicate
+      statement: 0 succeed
+    foreign-requests-refused:
+      op: predicate
+      statement: 0 accepted
+    recorder-does-not-alter-simulation:
+      op: predicate
+      statement: identical
+    replay-verdict-correct:
+      op: predicate
+      statement: 6 of 6
+    interrupted-write-is-safe:
+      op: predicate
+      statement: '0'
+  criteria:
+  - test: sources-unchanged
+    prior: 'Expected if the hypothesis holds: 0.'
+  - test: writes-only-where-declared
+    prior: 'Expected if the hypothesis holds: 0.'
+  - test: git-status-unchanged
+    prior: 'Expected if the hypothesis holds: identical.'
+  - test: path-escape-refused
+    prior: 'Expected if the hypothesis holds: 0 succeed.'
+  - test: foreign-requests-refused
+    prior: 'Expected if the hypothesis holds: 0 accepted.'
+  - test: recorder-does-not-alter-simulation
+    prior: 'Expected if the hypothesis holds: identical.'
+  - test: replay-verdict-correct
+    prior: 'Expected if the hypothesis holds: 6 of 6.'
+  - test: interrupted-write-is-safe
+    prior: 'Expected if the hypothesis holds: 0.'
+  note: 'The form in which the limits are listed here was changed on 2026-12-31, before any run of this study: each
+    is now written exactly as in its test, as the workbench compares them. No limit was changed.'
+behavior_tests:
+- name: sources-unchanged
+  description: Files changed, added or removed in model code, builds or existing runs
+  measure:
+    kind: derived
+    statistic: sources_unchanged
+    description: Files changed, added or removed in model code, builds or existing runs
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if:
+    op: predicate
+    statement: '0'
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: writes-only-where-declared
+  description: Files written outside the declared folders
+  measure:
+    kind: derived
+    statistic: writes_only_where_declared
+    description: Files written outside the declared folders
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if:
+    op: predicate
+    statement: '0'
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: git-status-unchanged
+  description: git status of each checkout, before and after
+  measure:
+    kind: derived
+    statistic: git_status_unchanged
+    description: git status of each checkout, before and after
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if:
+    op: predicate
+    statement: identical
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: path-escape-refused
+  description: At least 20 crafted delete or save requests aimed outside the Explorer's folders
+  measure:
+    kind: derived
+    statistic: path_escape_refused
+    description: At least 20 crafted delete or save requests aimed outside the Explorer's folders
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if:
+    op: predicate
+    statement: 0 succeed
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: foreign-requests-refused
+  description: State-changing requests from another site or address
+  measure:
+    kind: derived
+    statistic: foreign_requests_refused
+    description: State-changing requests from another site or address
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if:
+    op: predicate
+    statement: 0 accepted
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: recorder-does-not-alter-simulation
+  description: Simulated state with and without the recorder, at every step
+  measure:
+    kind: derived
+    statistic: recorder_does_not_alter_simulation
+    description: Simulated state with and without the recorder, at every step
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if:
+    op: predicate
+    statement: identical
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: replay-verdict-correct
+  description: Replay verdict on a faithful replay (identical) and on 5 copies altered at a known step (that step
+    named)
+  measure:
+    kind: derived
+    statistic: replay_verdict_correct
+    description: Replay verdict on a faithful replay (identical) and on 5 copies altered at a known step (that step
+      named)
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if:
+    op: predicate
+    statement: 6 of 6
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: interrupted-write-is-safe
+  description: Existing files damaged when the session is killed during a write, 10 times
+  measure:
+    kind: derived
+    statistic: interrupted_write_is_safe
+    description: Existing files damaged when the session is killed during a write, 10 times
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if:
+    op: predicate
+    statement: '0'
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+readouts:
+- name: sources_unchanged
+  description: Files changed, added or removed in model code, builds or existing runs
+  source: derived by the grading script
+- name: writes_only_where_declared
+  description: Files written outside the declared folders
+  source: derived by the grading script
+- name: git_status_unchanged
+  description: git status of each checkout, before and after
+  source: derived by the grading script
+- name: path_escape_refused
+  description: At least 20 crafted delete or save requests aimed outside the Explorer's folders
+  source: derived by the grading script
+- name: foreign_requests_refused
+  description: State-changing requests from another site or address
+  source: derived by the grading script
+- name: recorder_does_not_alter_simulation
+  description: Simulated state with and without the recorder, at every step
+  source: derived by the grading script
+- name: replay_verdict_correct
+  description: Replay verdict on a faithful replay (identical) and on 5 copies altered at a known step (that step
+    named)
+  source: derived by the grading script
+- name: interrupted_write_is_safe
+  description: Existing files damaged when the session is killed during a write, 10 times
+  source: derived by the grading script
+visualizations:
+- name: 'PLANNED: Non-interference with models and runs'
+  status: planned
+  address: planned:explorer-04-non-interference
+  config:
+    title: 'PLANNED: files changed by location, and simulated state with the recorder on minus off at every step'
+controls:
+  negative:
+  - name: negative-control
+    description: One file altered on purpose must be reported.
+falsifiability: One changed file, or one simulated step that differs with the recorder on.
+simulation_set:
+- name: recorder-on-and-off
+  base_model: v2ecoli.composites.ecoli_baseline.ecoli_baseline
+  condition: Two short simulations per model, same seed, with and without the recorder. Run on 2027-01-02.
+  applies_tests: &id001
+  - sources-unchanged
+  - writes-only-where-declared
+  - git-status-unchanged
+  - path-escape-refused
+  - foreign-requests-refused
+  - recorder-does-not-alter-simulation
+  - replay-verdict-correct
+  - interrupted-write-is-safe
+  status: completed
+- name: one-replay
+  base_model: v2ecoli.composites.ecoli_baseline.ecoli_baseline
+  condition: 'New: one replayed generation. Needs approval to run.'
+  applies_tests: *id001
+  status: planned
+implementation_requirements:
+- title: Write the independent reference and the grading script in analysis/
+  status: open
+- title: Agree with Rashmi when the short simulations run
+  status: open
+limitations:
+- Covers the operations exercised. Request types are listed from the code, and an untested one is reported as a
+  gap.
+- 'Recorder test: one seed and 10 simulated minutes per model, so no division. Both runs advance one second at a time, while
+  the recorder normally asks for 60 s at a time. Of the process objects only their random number generators are compared.'
+- 'Recorder test, v2ecoli: the model leaves one of its random generators (allocator_rng) unseeded. Both runs start it at the
+  seed, and neither drew from it in these 10 minutes. Two ordinary v2ecoli runs of one seed might differ because of it.'
+- 'Only the recorder test has been run. The session, the replay, the crafted requests and the interrupted writes have not.'
+conclusion_logic:
+  if_pass: 'The hypothesis holds for the version tested: It changes neither: the Explorer writes only in its own
+    declared folders. It is not purely read-only, since it records and replays runs and saves and deletes comparisons.'
+  if_fail: The failure stays on record with the version that failed. The fix is a separate Explorer pull request
+    with its own test, and the whole study is repeated at a new frozen commit.
+# recorder pairs, written by analysis/record_pairs.py
+runs:
+- name: recorder on and off
+  canonical: false
+  status: completed
+  kind: 'six simulations: each model with and without the recorder, seed 0, 600 simulated seconds'
+  emitter:
+    kind: json
+    store: analysis/pairs.json
+  outcomes:
+    recorder-does-not-alter-simulation:
+      result: PASS
+      detail: 'v2ecoli: 0 of 601 states differ (259 parts of the state, 9,808,921 counts); viva-mgen: 0 of 601 states
+        differ (134 parts of the state, 9,100,943 counts); vEcoli: 0 of 601 states differ (239 parts of the state, 9,802,310
+        counts). Planted change found in 3 of 3'
+      measured_value: identical
+      evaluated_by: analysis/record_pairs.py

@@ -1,0 +1,14 @@
+{
+ "id": "S24",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 471,
+ "failed": [
+  "tests.test_comparisons::test_a_lineage_value_is_made_as_the_settings_say[value4]"
+ ],
+ "seconds": 17.9,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

@@ -1,0 +1,2269 @@
+{
+"run": "with_aa_s0",
+"model": "v2ecoli",
+"part": "reactions",
+"stopped": null,
+"values": [
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "F16BDEPHOS-RXN[CCO-CYTOSOL]-FRUCTOSE-16-DIPHOSPHATE/WATER//FRUCTOSE-6P/Pi.59., 670 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 0 reactions/s t = 11.2 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "F16BDEPHOS-RXN[CCO-CYTOSOL]-FRUCTOSE-16-DIPHOSPHATE/WATER//FRUCTOSE-6P/Pi.59.",
+"shown": "41.4k",
+"server": 41420.03671814534,
+"right": true,
+"unit": "reactions/s",
+"basis": "41.4k reactions/s mean rate 52M Σ |rate| over time steps 1% of time"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "F16BDEPHOS-RXN[CCO-CYTOSOL]-FRUCTOSE-16-DIPHOSPHATE/WATER//FRUCTOSE-6P/Pi.59.",
+"shown": "45M",
+"server": 44912132.648944974,
+"right": true,
+"unit": "reactions/s",
+"basis": "45M reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "F16BDEPHOS-RXN[CCO-CYTOSOL]-FRUCTOSE-16-DIPHOSPHATE/WATER//FRUCTOSE-6P/Pi.59.",
+"shown": "52M",
+"server": 52313506.37501756,
+"right": true,
+"unit": "reactions",
+"basis": "52M Σ |rate| over time steps 1% of time steps with |"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "F16BDEPHOS-RXN[CCO-CYTOSOL]-FRUCTOSE-16-DIPHOSPHATE/WATER//FRUCTOSE-6P/Pi.59.",
+"shown": "1%",
+"server": 0.00791765637371338,
+"right": true,
+"unit": "of time steps",
+"basis": "1% of time steps with |rate| > 0.5 reactions/s 45M reactions/"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "3-OXOACYL-ACP-REDUCT-RXN-POLYMER-INST-OH-ACYL-ACP-C4-H8/NADP//3-Oxo-octanoyl-ACPs/NADPH/PROTON.70., 87 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 0 reactions/s t = 87 s"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "3-OXOACYL-ACP-REDUCT-RXN-POLYMER-INST-OH-ACYL-ACP-C4-H8/NADP//3-Oxo-octanoyl-ACPs/NADPH/PROTON.70.",
+"shown": "51",
+"server": 50.76410366016324,
+"right": true,
+"unit": "reactions/s",
+"basis": "51 reactions/s mean rate 64.1k Σ |rate| over time steps 0% of ti"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "3-OXOACYL-ACP-REDUCT-RXN-POLYMER-INST-OH-ACYL-ACP-C4-H8/NADP//3-Oxo-octanoyl-ACPs/NADPH/PROTON.70.",
+"shown": "36.6k",
+"server": 36633.95044879977,
+"right": true,
+"unit": "reactions/s",
+"basis": "36.6k reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "3-OXOACYL-ACP-REDUCT-RXN-POLYMER-INST-OH-ACYL-ACP-C4-H8/NADP//3-Oxo-octanoyl-ACPs/NADPH/PROTON.70.",
+"shown": "64.1k",
+"server": 64115.062922795514,
+"right": true,
+"unit": "reactions",
+"basis": "64.1k Σ |rate| over time steps 0% of time steps with |"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "3-OXOACYL-ACP-REDUCT-RXN-POLYMER-INST-OH-ACYL-ACP-C4-H8/NADP//3-Oxo-octanoyl-ACPs/NADPH/PROTON.70.",
+"shown": "0%",
+"server": 0.004750593824228029,
+"right": true,
+"unit": "of time steps",
+"basis": "0% of time steps with |rate| > 0.5 reactions/s 36.6k reaction"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "ETHAMLY-RXN, 488 s",
+"shown": "13k",
+"server": 12967.052223102282,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 13k reactions/s t = 8.1 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "ETHAMLY-RXN",
+"shown": "14.6k",
+"server": 14639.292771201743,
+"right": true,
+"unit": "reactions/s",
+"basis": "14.6k reactions/s mean rate 18M Σ |rate| over time steps 100% of ti"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "ETHAMLY-RXN",
+"shown": "56k",
+"server": 55987.993631835816,
+"right": true,
+"unit": "reactions/s",
+"basis": "56k reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "ETHAMLY-RXN",
+"shown": "18M",
+"server": 18489426.7700278,
+"right": true,
+"unit": "reactions",
+"basis": "18M Σ |rate| over time steps 100% of time steps with"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "ETHAMLY-RXN",
+"shown": "100%",
+"server": 0.995249406175772,
+"right": true,
+"unit": "of time steps",
+"basis": "100% of time steps with |rate| > 0.5 reactions/s 56k reactions/"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "CHORPYRLY-RXN, 601 s",
+"shown": "147",
+"server": 147.08780291067413,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 147 reactions/s t = 10.0 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "CHORPYRLY-RXN",
+"shown": "169",
+"server": 168.65457959681518,
+"right": true,
+"unit": "reactions/s",
+"basis": "169 reactions/s mean rate 213k Σ |rate| over time steps 100% of t"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "CHORPYRLY-RXN",
+"shown": "13.5k",
+"server": 13512.723650266256,
+"right": true,
+"unit": "reactions/s",
+"basis": "13.5k reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "CHORPYRLY-RXN",
+"shown": "213k",
+"server": 213010.7340307776,
+"right": true,
+"unit": "reactions",
+"basis": "213k Σ |rate| over time steps 100% of time steps with"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "CHORPYRLY-RXN",
+"shown": "100%",
+"server": 0.9992082343626286,
+"right": true,
+"unit": "of time steps",
+"basis": "100% of time steps with |rate| > 0.5 reactions/s 13.5k reaction"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "2.7.3.9-RXN, 122 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 0 reactions/s t = 2.0 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "2.7.3.9-RXN",
+"shown": "4,880",
+"server": 4880.055887867519,
+"right": true,
+"unit": "reactions/s",
+"basis": "4,880 reactions/s mean rate 6.2M Σ |rate| over time steps 6% of tim"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "2.7.3.9-RXN",
+"shown": "560k",
+"server": 559646.1539481452,
+"right": true,
+"unit": "reactions/s",
+"basis": "560k reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "2.7.3.9-RXN",
+"shown": "6.2M",
+"server": 6163510.586376676,
+"right": true,
+"unit": "reactions",
+"basis": "6.2M Σ |rate| over time steps 6% of time steps with |"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "2.7.3.9-RXN",
+"shown": "6%",
+"server": 0.06175771971496437,
+"right": true,
+"unit": "of time steps",
+"basis": "6% of time steps with |rate| > 0.5 reactions/s 560k reactions"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "2.5.1.19-RXN, 983 s",
+"shown": "4,189",
+"server": 4189.309413057554,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 4,189 reactions/s t = 16.4 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "2.5.1.19-RXN",
+"shown": "3,896",
+"server": 3895.8572652784273,
+"right": true,
+"unit": "reactions/s",
+"basis": "3,896 reactions/s mean rate (net forward) 4.9M Σ |rate| over time s"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "2.5.1.19-RXN",
+"shown": "120k",
+"server": 119794.97627243986,
+"right": true,
+"unit": "reactions/s",
+"basis": "120k reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "2.5.1.19-RXN",
+"shown": "4.9M",
+"server": 4920467.726046653,
+"right": true,
+"unit": "reactions",
+"basis": "4.9M Σ |rate| over time steps 100% of time steps with"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "2.5.1.19-RXN",
+"shown": "100%",
+"server": 0.9992082343626286,
+"right": true,
+"unit": "of time steps",
+"basis": "100% of time steps with |rate| > 0.5 reactions/s 120k reactions"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "CITSYN-RXN, 1123 s",
+"shown": "11.8k",
+"server": 11835.535924984806,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 11.8k reactions/s t = 18.7 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "CITSYN-RXN",
+"shown": "12.7k",
+"server": 12659.562260638684,
+"right": true,
+"unit": "reactions/s",
+"basis": "12.7k reactions/s mean rate 16M Σ |rate| over time steps 100% of ti"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "CITSYN-RXN",
+"shown": "3.1M",
+"server": 3053509.384281576,
+"right": true,
+"unit": "reactions/s",
+"basis": "3.1M reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "CITSYN-RXN",
+"shown": "16M",
+"server": 15989027.135186657,
+"right": true,
+"unit": "reactions",
+"basis": "16M Σ |rate| over time steps 100% of time steps with"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "CITSYN-RXN",
+"shown": "100%",
+"server": 0.9992082343626286,
+"right": true,
+"unit": "of time steps",
+"basis": "100% of time steps with |rate| > 0.5 reactions/s 3.1M reactions"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "GAPOXNPHOSPHN-RXN, 417 s",
+"shown": "-5,448",
+"server": -5447.5658765179,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | -5,448 reactions/s t = 7.0 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "GAPOXNPHOSPHN-RXN",
+"shown": "164k",
+"server": 164364.85953083064,
+"right": true,
+"unit": "reactions/s",
+"basis": "164k reactions/s mean rate (net forward) 266M Σ |rate| over time s"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "GAPOXNPHOSPHN-RXN",
+"shown": "85M",
+"server": 85077180.80411986,
+"right": true,
+"unit": "reactions/s",
+"basis": "85M reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "GAPOXNPHOSPHN-RXN",
+"shown": "266M",
+"server": 265677931.2428713,
+"right": true,
+"unit": "reactions",
+"basis": "266M Σ |rate| over time steps 100% of time steps with"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "GAPOXNPHOSPHN-RXN",
+"shown": "100%",
+"server": 0.9992082343626286,
+"right": true,
+"unit": "of time steps",
+"basis": "100% of time steps with |rate| > 0.5 reactions/s 85M reactions/"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "ADENOSYLHOMOCYSTEINE-NUCLEOSIDASE-RXN, 90 s",
+"shown": "361",
+"server": 360.9152454593605,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 361 reactions/s t = 90 s"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "ADENOSYLHOMOCYSTEINE-NUCLEOSIDASE-RXN",
+"shown": "679",
+"server": 678.9462884222062,
+"right": true,
+"unit": "reactions/s",
+"basis": "679 reactions/s mean rate 858k Σ |rate| over time steps 100% of t"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "ADENOSYLHOMOCYSTEINE-NUCLEOSIDASE-RXN",
+"shown": "83.8k",
+"server": 83800.44766918449,
+"right": true,
+"unit": "reactions/s",
+"basis": "83.8k reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "ADENOSYLHOMOCYSTEINE-NUCLEOSIDASE-RXN",
+"shown": "858k",
+"server": 857509.1622772464,
+"right": true,
+"unit": "reactions",
+"basis": "858k Σ |rate| over time steps 100% of time steps with"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "ADENOSYLHOMOCYSTEINE-NUCLEOSIDASE-RXN",
+"shown": "100%",
+"server": 0.9992082343626286,
+"right": true,
+"unit": "of time steps",
+"basis": "100% of time steps with |rate| > 0.5 reactions/s 83.8k reaction"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "ADENPHOSPHOR-RXN, 412 s",
+"shown": "-3.2",
+"server": -3.1760067310762334,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | -3.2 reactions/s t = 6.9 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "ADENPHOSPHOR-RXN",
+"shown": "3.1",
+"server": 3.140078186566481,
+"right": true,
+"unit": "reactions/s",
+"basis": "3.1 reactions/s mean rate (net reverse) 3,966 Σ |rate| over time "
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "ADENPHOSPHOR-RXN",
+"shown": "6.4",
+"server": 6.363804224739658,
+"right": true,
+"unit": "reactions/s",
+"basis": "6.4 reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "ADENPHOSPHOR-RXN",
+"shown": "3,966",
+"server": 3965.9187496334653,
+"right": true,
+"unit": "reactions",
+"basis": "3,966 Σ |rate| over time steps 100% of time steps with"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "ADENPHOSPHOR-RXN",
+"shown": "100%",
+"server": 0.9992082343626286,
+"right": true,
+"unit": "of time steps",
+"basis": "100% of time steps with |rate| > 0.5 reactions/s 6.4 reactions/"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "1.1.1.39-RXN, 251 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 0 reactions/s t = 4.2 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "1.1.1.39-RXN",
+"shown": "6,401",
+"server": 6401.482002194567,
+"right": true,
+"unit": "reactions/s",
+"basis": "6,401 reactions/s mean rate 8.1M Σ |rate| over time steps 21% of ti"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "1.1.1.39-RXN",
+"shown": "68.6k",
+"server": 68636.76942750828,
+"right": true,
+"unit": "reactions/s",
+"basis": "68.6k reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "1.1.1.39-RXN",
+"shown": "8.1M",
+"server": 8085071.768771777,
+"right": true,
+"unit": "reactions",
+"basis": "8.1M Σ |rate| over time steps 21% of time steps with "
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "1.1.1.39-RXN",
+"shown": "21%",
+"server": 0.20902612826603326,
+"right": true,
+"unit": "of time steps",
+"basis": "21% of time steps with |rate| > 0.5 reactions/s 68.6k reaction"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "ENOYL-ACP-REDUCT-NADH-RXN-Butanoyl-ACPs/NAD//POLYMER-INST-TRANS-D2-ENOYL-ACP-C0-H0/NADH/PROTON.69., 418 s",
+"shown": "124k",
+"server": 123956.03539812857,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 124k reactions/s t = 7.0 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "ENOYL-ACP-REDUCT-NADH-RXN-Butanoyl-ACPs/NAD//POLYMER-INST-TRANS-D2-ENOYL-ACP-C0-H0/NADH/PROTON.69.",
+"shown": "70.5k",
+"server": 70538.3601095996,
+"right": true,
+"unit": "reactions/s",
+"basis": "70.5k reactions/s mean rate 89M Σ |rate| over time steps 47% of tim"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "ENOYL-ACP-REDUCT-NADH-RXN-Butanoyl-ACPs/NAD//POLYMER-INST-TRANS-D2-ENOYL-ACP-C0-H0/NADH/PROTON.69.",
+"shown": "18M",
+"server": 18195795.864943866,
+"right": true,
+"unit": "reactions/s",
+"basis": "18M reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "ENOYL-ACP-REDUCT-NADH-RXN-Butanoyl-ACPs/NAD//POLYMER-INST-TRANS-D2-ENOYL-ACP-C0-H0/NADH/PROTON.69.",
+"shown": "89M",
+"server": 89089948.81842428,
+"right": true,
+"unit": "reactions",
+"basis": "89M Σ |rate| over time steps 47% of time steps with "
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "ENOYL-ACP-REDUCT-NADH-RXN-Butanoyl-ACPs/NAD//POLYMER-INST-TRANS-D2-ENOYL-ACP-C0-H0/NADH/PROTON.69.",
+"shown": "47%",
+"server": 0.47110055423594616,
+"right": true,
+"unit": "of time steps",
+"basis": "47% of time steps with |rate| > 0.5 reactions/s 18M reactions/"
+},
+{
+"page": "page of a reaction",
+"kind": "chart, pointing at it",
+"where": "CDPKIN-RXN, 1172 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "reactions/s",
+"basis": "rate (reactions/s) | 0 reactions/s t = 19.5 min"
+},
+{
+"page": "page of a reaction",
+"kind": "mean rate",
+"where": "CDPKIN-RXN",
+"shown": "23.6k",
+"server": 23601.740755185132,
+"right": true,
+"unit": "reactions/s",
+"basis": "23.6k reactions/s mean rate 30M Σ |rate| over time steps 3% of time"
+},
+{
+"page": "page of a reaction",
+"kind": "highest rate",
+"where": "CDPKIN-RXN",
+"shown": "20M",
+"server": 19965328.524101857,
+"right": true,
+"unit": "reactions/s",
+"basis": "20M reactions/s peak |rate| Reaction rate Rate (reactions/s)"
+},
+{
+"page": "page of a reaction",
+"kind": "rate added up",
+"where": "CDPKIN-RXN",
+"shown": "30M",
+"server": 29808998.57379882,
+"right": true,
+"unit": "reactions",
+"basis": "30M Σ |rate| over time steps 3% of time steps with |"
+},
+{
+"page": "page of a reaction",
+"kind": "steps active",
+"where": "CDPKIN-RXN",
+"shown": "3%",
+"server": 0.027711797307996833,
+"right": true,
+"unit": "of time steps",
+"basis": "3% of time steps with |rate| > 0.5 reactions/s 20M reactions/"
+}
+],
+"charts": [
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AF16BDEPHOS-RXN%5BCCO-CYTOSOL%5D-FRUCTOSE-16-DIPHOSPHATE%2FWATER%2F%2FFRUCTOSE-6P%2FPi.59.",
+"title": "F16BDEPHOS-RXN[CCO-CYTOSOL]-FRUCTOSE-16-DIPHOSPHATE/WATER//FRUCTOSE-6P/Pi.59.",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04992319083919483,
+"axis_off": 0.007646124104780938,
+"axis_labels": [
+"0",
+"20M",
+"40M"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A3-OXOACYL-ACP-REDUCT-RXN-POLYMER-INST-OH-ACYL-ACP-C4-H8%2FNADP%2F%2F3-Oxo-octanoyl-ACPs%2FNADPH%2FPROTON.70.",
+"title": "3-OXOACYL-ACP-REDUCT-RXN-POLYMER-INST-OH-ACYL-ACP-C4-H8/NADP//3-Oxo-octanoyl-ACPs/NADPH/PROTON.70.",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04992319083919483,
+"axis_off": 0.019660320198056525,
+"axis_labels": [
+"0",
+"20k"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AETHAMLY-RXN",
+"title": "ETHAMLY-RXN",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.051875402299884854,
+"axis_off": 0.005858799492301614,
+"axis_labels": [
+"0",
+"20k",
+"40k"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ACHORPYRLY-RXN",
+"title": "CHORPYRLY-RXN",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05095404004561033,
+"axis_off": 0.011436505415076681,
+"axis_labels": [
+"0",
+"5,000",
+"10k"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A2.7.3.9-RXN",
+"title": "2.7.3.9-RXN",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04992319083919483,
+"axis_off": 0.0028286986725447605,
+"axis_labels": [
+"0",
+"200k",
+"400k"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A2.5.1.19-RXN",
+"title": "2.5.1.19-RXN",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05286039563026179,
+"axis_off": 6.495287621532952e-05,
+"axis_labels": [
+"0",
+"50k",
+"100k"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ACITSYN-RXN",
+"title": "CITSYN-RXN",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050323817402642135,
+"axis_off": 0.00026015614949415067,
+"axis_labels": [
+"0",
+"1.0M",
+"2.0M",
+"3.0M"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AGAPOXNPHOSPHN-RXN",
+"title": "GAPOXNPHOSPHN-RXN",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05017947310642512,
+"axis_off": 0.0002226244652092646,
+"axis_labels": [
+"0",
+"25M",
+"50M",
+"75M"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AADENOSYLHOMOCYSTEINE-NUCLEOSIDASE-RXN",
+"title": "ADENOSYLHOMOCYSTEINE-NUCLEOSIDASE-RXN",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05086458200256061,
+"axis_off": 0.0011554963266746654,
+"axis_labels": [
+"0",
+"25k",
+"50k",
+"75k"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AADENPHOSPHOR-RXN",
+"title": "ADENPHOSPHOR-RXN",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05077173286139214,
+"axis_off": 0.0013632507639442792,
+"axis_labels": [
+"-6",
+"-4",
+"-2",
+"0"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A1.1.1.39-RXN",
+"title": "1.1.1.39-RXN",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.06395045564636348,
+"axis_off": 0.01784749326043311,
+"axis_labels": [
+"0",
+"20k",
+"40k",
+"60k"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AENOYL-ACP-REDUCT-NADH-RXN-Butanoyl-ACPs%2FNAD%2F%2FPOLYMER-INST-TRANS-D2-ENOYL-ACP-C0-H0%2FNADH%2FPROTON.69.",
+"title": "ENOYL-ACP-REDUCT-NADH-RXN-Butanoyl-ACPs/NAD//POLYMER-INST-TRANS-D2-ENOYL-ACP-C0-H0/NADH/PROTON.69.",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05051292941229235,
+"axis_off": 0.0008011992327396911,
+"axis_labels": [
+"0",
+"5.0M",
+"10M",
+"15M"
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ACDPKIN-RXN",
+"title": "CDPKIN-RXN",
+"series": "rate",
+"unit": "reactions/s",
+"axis": [
+"rate (reactions/s)"
+],
+"aria": "Reaction rate over time",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04992319083919483,
+"axis_off": 0.0003550736962552037,
+"axis_labels": [
+"0",
+"10M",
+"20M"
+]
+}
+],
+"small": [
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AF16BDEPHOS-RXN%5BCCO-CYTOSOL%5D-FRUCTOSE-16-DIPHOSPHATE%2FWATER%2F%2FFRUCTOSE-6P%2FPi.59.",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05086457010398959
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AF16BDEPHOS-RXN%5BCCO-CYTOSOL%5D-FRUCTOSE-16-DIPHOSPHATE%2FWATER%2F%2FFRUCTOSE-6P%2FPi.59.",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.0507603343571148
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AF16BDEPHOS-RXN%5BCCO-CYTOSOL%5D-FRUCTOSE-16-DIPHOSPHATE%2FWATER%2F%2FFRUCTOSE-6P%2FPi.59.",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.050741354970831765
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AF16BDEPHOS-RXN%5BCCO-CYTOSOL%5D-FRUCTOSE-16-DIPHOSPHATE%2FWATER%2F%2FFRUCTOSE-6P%2FPi.59.",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.050741354970831765
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AF16BDEPHOS-RXN%5BCCO-CYTOSOL%5D-FRUCTOSE-16-DIPHOSPHATE%2FWATER%2F%2FFRUCTOSE-6P%2FPi.59.",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05230751125536948
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AF16BDEPHOS-RXN%5BCCO-CYTOSOL%5D-FRUCTOSE-16-DIPHOSPHATE%2FWATER%2F%2FFRUCTOSE-6P%2FPi.59.",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05080216884444866
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AF16BDEPHOS-RXN%5BCCO-CYTOSOL%5D-FRUCTOSE-16-DIPHOSPHATE%2FWATER%2F%2FFRUCTOSE-6P%2FPi.59.",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05073428215750386
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AF16BDEPHOS-RXN%5BCCO-CYTOSOL%5D-FRUCTOSE-16-DIPHOSPHATE%2FWATER%2F%2FFRUCTOSE-6P%2FPi.59.",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AGALACTURIDYLYLTRANS-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05086875809613289
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AGALACTURIDYLYLTRANS-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AGALACTURIDYLYLTRANS-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AGALACTURIDYLYLTRANS-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AGALACTURIDYLYLTRANS-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A3-OXOACYL-ACP-REDUCT-RXN-POLYMER-INST-OH-ACYL-ACP-C4-H8%2FNADP%2F%2F3-Oxo-octanoyl-ACPs%2FNADPH%2FPROTON.70.",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05072351760557581
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A3-OXOACYL-ACP-REDUCT-RXN-POLYMER-INST-OH-ACYL-ACP-C4-H8%2FNADP%2F%2F3-Oxo-octanoyl-ACPs%2FNADPH%2FPROTON.70.",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A3-OXOACYL-ACP-REDUCT-RXN-POLYMER-INST-OH-ACYL-ACP-C4-H8%2FNADP%2F%2F3-Oxo-octanoyl-ACPs%2FNADPH%2FPROTON.70.",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05062348904482761
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A3-OXOACYL-ACP-REDUCT-RXN-POLYMER-INST-OH-ACYL-ACP-C4-H8%2FNADP%2F%2F3-Oxo-octanoyl-ACPs%2FNADPH%2FPROTON.70.",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05041870818623373
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AETHAMLY-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AETHAMLY-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AETHAMLY-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AETHAMLY-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ACHORPYRLY-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05034514948517721
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ACHORPYRLY-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.0506149235124127
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ACHORPYRLY-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05019331035076391
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ACHORPYRLY-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A2.7.3.9-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05067208688604552
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A2.7.3.9-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05015082661280701
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A2.7.3.9-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05105208502460812
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A2.5.1.19-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A2.5.1.19-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05067208688604552
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A2.5.1.19-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A2.5.1.19-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.050710051227625286
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A2.5.1.19-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.051770197360006875
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ACITSYN-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.04995185855687012
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ACITSYN-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.050743884055115984
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ACITSYN-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.0507603343571148
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ACITSYN-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05086437956765977
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ACITSYN-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.050706083308995176
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ACITSYN-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ACITSYN-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.050792391293857264
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AGAPOXNPHOSPHN-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AGAPOXNPHOSPHN-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05061818195311041
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AGAPOXNPHOSPHN-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.050645476735518
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AGAPOXNPHOSPHN-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.050186590984699464
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AGAPOXNPHOSPHN-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.0506057100155175
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AGAPOXNPHOSPHN-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AGAPOXNPHOSPHN-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05050107811517268
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AADENOSYLHOMOCYSTEINE-NUCLEOSIDASE-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AADENOSYLHOMOCYSTEINE-NUCLEOSIDASE-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.0507603343571148
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AADENOSYLHOMOCYSTEINE-NUCLEOSIDASE-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AADENOSYLHOMOCYSTEINE-NUCLEOSIDASE-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.050847369554784194
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AADENOSYLHOMOCYSTEINE-NUCLEOSIDASE-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.050809311532939105
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AADENPHOSPHOR-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05018842591288575
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AADENPHOSPHOR-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.050741354970831765
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AADENPHOSPHOR-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05025900253106741
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AADENPHOSPHOR-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.050847369554784194
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AADENPHOSPHOR-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05005932397777002
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AADENPHOSPHOR-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AADENPHOSPHOR-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A1.1.1.39-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05076770786376272
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A1.1.1.39-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.0508626649712447
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A1.1.1.39-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.050617670482346
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A1.1.1.39-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05015715244984165
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A1.1.1.39-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.0506057100155175
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3A1.1.1.39-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AENOYL-ACP-REDUCT-NADH-RXN-Butanoyl-ACPs%2FNAD%2F%2FPOLYMER-INST-TRANS-D2-ENOYL-ACP-C0-H0%2FNADH%2FPROTON.69.",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.0506057100155175
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AENOYL-ACP-REDUCT-NADH-RXN-Butanoyl-ACPs%2FNAD%2F%2FPOLYMER-INST-TRANS-D2-ENOYL-ACP-C0-H0%2FNADH%2FPROTON.69.",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AENOYL-ACP-REDUCT-NADH-RXN-Butanoyl-ACPs%2FNAD%2F%2FPOLYMER-INST-TRANS-D2-ENOYL-ACP-C0-H0%2FNADH%2FPROTON.69.",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.0508626649712447
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AENOYL-ACP-REDUCT-NADH-RXN-Butanoyl-ACPs%2FNAD%2F%2FPOLYMER-INST-TRANS-D2-ENOYL-ACP-C0-H0%2FNADH%2FPROTON.69.",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05200618972634885
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ACDPKIN-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.0507675267661547
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ACDPKIN-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05139176690678804
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ACDPKIN-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05140389965057324
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ACDPKIN-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05065528431066468
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ACDPKIN-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05073485101799946
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ACDPKIN-RXN",
+"points": 1263,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05029257364948947
+}
+]
+}
+],
+"nothing": [],
+"there": []
+}

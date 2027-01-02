@@ -1,0 +1,14 @@
+{
+ "id": "T674",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 147,
+ "failed": [
+  "tests.test_browser_lineages::test_any_molecule_can_be_followed_across_a_full_history"
+ ],
+ "seconds": 15.8,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

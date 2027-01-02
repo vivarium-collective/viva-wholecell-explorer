@@ -1,0 +1,14 @@
+{
+ "id": "T298",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 47,
+ "failed": [
+  "tests.test_browser_ask_emitters::test_a_sqlite_run_is_summarized_and_cited_as_sqlite"
+ ],
+ "seconds": 5.0,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

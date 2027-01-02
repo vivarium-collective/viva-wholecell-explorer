@@ -1,0 +1,4382 @@
+{
+"run": "with_aa_s0",
+"model": "v2ecoli",
+"part": "tables",
+"stopped": null,
+"values": [
+{
+"page": "list of metabolites",
+"kind": "Initial count (model build)",
+"where": "Glucopyranose, row 67",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Initial count (model build)",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Initial count (model build)",
+"where": "GLYOX, row 31",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Initial count (model build)",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Initial count (model build)",
+"where": "ATP, row 2",
+"shown": "15M",
+"server": 14772200,
+"right": true,
+"unit": "Initial count (model build)",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Initial count (model build)",
+"where": "CO-A, row 17",
+"shown": "1.1M",
+"server": 1131308,
+"right": true,
+"unit": "Initial count (model build)",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Initial count (model build)",
+"where": "CARBON-DIOXIDE, row 7",
+"shown": "115k",
+"server": 115355,
+"right": true,
+"unit": "Initial count (model build)",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Initial count (model build)",
+"where": "ACET, row 64",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Initial count (model build)",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Initial count (model build)",
+"where": "D-6-P-GLUCONO-DELTA-LACTONE, row 91",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Initial count (model build)",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Initial count (model build)",
+"where": "NADPH, row 10",
+"shown": "231k",
+"server": 230863,
+"right": true,
+"unit": "Initial count (model build)",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Initial count (model build)",
+"where": "GLT, row 12",
+"shown": "76M",
+"server": 76392065,
+"right": true,
+"unit": "Initial count (model build)",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Initial count (model build)",
+"where": "OROTATE, row 57",
+"shown": "8.4M",
+"server": 8390855,
+"right": true,
+"unit": "Initial count (model build)",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Initial count (model build)",
+"where": "AMMONIA, row 47",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Initial count (model build)",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Initial count (model build)",
+"where": "UTP, row 44",
+"shown": "7.2M",
+"server": 7232702,
+"right": true,
+"unit": "Initial count (model build)",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Reactions",
+"where": "SER, row 23",
+"shown": "35",
+"server": 35,
+"right": true,
+"unit": "Reactions",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Reactions",
+"where": "D-SEDOHEPTULOSE-7-P, row 94",
+"shown": "7",
+"server": 7,
+"right": true,
+"unit": "Reactions",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Reactions",
+"where": "SUC, row 24",
+"shown": "41",
+"server": 41,
+"right": true,
+"unit": "Reactions",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Reactions",
+"where": "CPD-2961, row 90",
+"shown": "6",
+"server": 6,
+"right": true,
+"unit": "Reactions",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Reactions",
+"where": "RIBOSE-1P, row 73",
+"shown": "15",
+"server": 15,
+"right": true,
+"unit": "Reactions",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Reactions",
+"where": "CPD-12996, row 80",
+"shown": "8",
+"server": 8,
+"right": true,
+"unit": "Reactions",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Reactions",
+"where": "DIHYDROXY-ACETONE-PHOSPHATE, row 86",
+"shown": "24",
+"server": 24,
+"right": true,
+"unit": "Reactions",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Reactions",
+"where": "5-PHOSPHO-RIBOSYL-GLYCINEAMIDE, row 89",
+"shown": "3",
+"server": 3,
+"right": true,
+"unit": "Reactions",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Reactions",
+"where": "OROTATE, row 57",
+"shown": "8",
+"server": 8,
+"right": true,
+"unit": "Reactions",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Reactions",
+"where": "THF, row 46",
+"shown": "14",
+"server": 14,
+"right": true,
+"unit": "Reactions",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Reactions",
+"where": "ALPHA-GLC-6-P, row 59",
+"shown": "34",
+"server": 34,
+"right": true,
+"unit": "Reactions",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Reactions",
+"where": "2-KETOGLUTARATE, row 9",
+"shown": "67",
+"server": 67,
+"right": true,
+"unit": "Reactions",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Start of run",
+"where": "ERYTHROSE-4P, row 93",
+"shown": "74.7k",
+"server": 74704.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "Start of run",
+"where": "CMP, row 61",
+"shown": "881k",
+"server": 880502.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "Start of run",
+"where": "WATER, row 1",
+"shown": "66B",
+"server": 65565498859.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "Start of run",
+"where": "ACETALD, row 79",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "Start of run",
+"where": "ENOL-OXALOACETATE, row 41",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "Start of run",
+"where": "OXALACETIC_ACID, row 16",
+"shown": "747",
+"server": 747.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "Start of run",
+"where": "MALTOSE, row 68",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "Start of run",
+"where": "GAP, row 40",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "Start of run",
+"where": "2-PG, row 97",
+"shown": "141k",
+"server": 140819.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "Start of run",
+"where": "CO-A, row 17",
+"shown": "1.1M",
+"server": 1131308.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "Start of run",
+"where": "FUM, row 3",
+"shown": "1.1M",
+"server": 1148948.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "Start of run",
+"where": "2-KETO-ISOVALERATE, row 77",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "End of run",
+"where": "ERYTHROSE-4P, row 93",
+"shown": "145k",
+"server": 145311.0,
+"right": true,
+"unit": "End of run",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "End of run",
+"where": "D-6-P-GLUCONO-DELTA-LACTONE, row 91",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "End of run",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "End of run",
+"where": "CYTOSINE, row 63",
+"shown": "28.3k",
+"server": 28271.0,
+"right": true,
+"unit": "End of run",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "End of run",
+"where": "CPD-9728, row 49",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "End of run",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "End of run",
+"where": "MALTOTRIOSE, row 70",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "End of run",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "End of run",
+"where": "TRP, row 50",
+"shown": "1.1M",
+"server": 1114545.0,
+"right": true,
+"unit": "End of run",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "End of run",
+"where": "AMP, row 32",
+"shown": "525k",
+"server": 524701.0,
+"right": true,
+"unit": "End of run",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "End of run",
+"where": "GLN, row 83",
+"shown": "12M",
+"server": 11717258.0,
+"right": true,
+"unit": "End of run",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "End of run",
+"where": "FUM, row 3",
+"shown": "2.2M",
+"server": 2234864.0,
+"right": true,
+"unit": "End of run",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "End of run",
+"where": "OROTIDINE-5-PHOSPHATE, row 58",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "End of run",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "End of run",
+"where": "CTP, row 60",
+"shown": "5.4M",
+"server": 5358897.0,
+"right": true,
+"unit": "End of run",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "End of run",
+"where": "FRUCTOSE-16-DIPHOSPHATE, row 87",
+"shown": "19M",
+"server": 19016725.0,
+"right": true,
+"unit": "End of run",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "Net change",
+"where": "CYTOSINE, row 63",
+"shown": "+13.7k",
+"server": 13737.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "Net change",
+"where": "CARBAMYUL-L-ASPARTATE, row 54",
+"shown": "+855k",
+"server": 855394.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "Net change",
+"where": "Pi, row 5",
+"shown": "+870k",
+"server": 869893.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "Net change",
+"where": "PROPIONYL-COA, row 66",
+"shown": "+7,714",
+"server": 7714.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "Net change",
+"where": "HCO3, row 19",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "Net change",
+"where": "THR, row 85",
+"shown": "+6.5M",
+"server": 6454555.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "Net change",
+"where": "5-PHOSPHO-RIBOSYL-GLYCINEAMIDE, row 89",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "Net change",
+"where": "UMP, row 52",
+"shown": "+103k",
+"server": 102793.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "Net change",
+"where": "OROTATE, row 57",
+"shown": "+7.9M",
+"server": 7930508.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "Net change",
+"where": "ALPHA-GLC-6-P, row 59",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "Net change",
+"where": "RIBULOSE-5P, row 38",
+"shown": "+331k",
+"server": 330560.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "Net change",
+"where": "D-SEDOHEPTULOSE-7-P, row 94",
+"shown": "+549k",
+"server": 548998.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "FBA production (molecules/s)",
+"where": "NADH, row 27",
+"shown": "1.4M",
+"server": 1447641.1093398407,
+"right": true,
+"unit": "FBA production (molecules/s) ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "FBA production (molecules/s)",
+"where": "RIBULOSE-5P, row 38",
+"shown": "880k",
+"server": 879769.5430458052,
+"right": true,
+"unit": "FBA production (molecules/s) ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "FBA production (molecules/s)",
+"where": "10-FORMYL-THF, row 51",
+"shown": "706k",
+"server": 706022.4062134783,
+"right": true,
+"unit": "FBA production (molecules/s) ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "FBA production (molecules/s)",
+"where": "ADP, row 4",
+"shown": "12M",
+"server": 12326738.410545336,
+"right": true,
+"unit": "FBA production (molecules/s) ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "FBA production (molecules/s)",
+"where": "CPD-9728, row 49",
+"shown": "709k",
+"server": 708902.3471175177,
+"right": true,
+"unit": "FBA production (molecules/s) ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "FBA production (molecules/s)",
+"where": "CARBON-DIOXIDE, row 7",
+"shown": "6.2M",
+"server": 6246260.73906103,
+"right": true,
+"unit": "FBA production (molecules/s) ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "FBA production (molecules/s)",
+"where": "XYLULOSE-5-PHOSPHATE, row 78",
+"shown": "415k",
+"server": 415080.6641967085,
+"right": true,
+"unit": "FBA production (molecules/s) ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "FBA production (molecules/s)",
+"where": "GLN, row 83",
+"shown": "364k",
+"server": 363864.92977363575,
+"right": true,
+"unit": "FBA production (molecules/s) ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "FBA production (molecules/s)",
+"where": "5-10-METHENYL-THF, row 62",
+"shown": "611k",
+"server": 610689.8450268824,
+"right": true,
+"unit": "FBA production (molecules/s) ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "FBA production (molecules/s)",
+"where": "SUC, row 24",
+"shown": "1.5M",
+"server": 1493983.7906271848,
+"right": true,
+"unit": "FBA production (molecules/s) ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "FBA production (molecules/s)",
+"where": "NAD, row 26",
+"shown": "1.5M",
+"server": 1455631.5796246782,
+"right": true,
+"unit": "FBA production (molecules/s) ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "FBA production (molecules/s)",
+"where": "CARBAMYUL-L-ASPARTATE, row 54",
+"shown": "692k",
+"server": 691665.4738162095,
+"right": true,
+"unit": "FBA production (molecules/s) ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "FBA consumption (molecules/s)",
+"where": "CARBON-DIOXIDE, row 7",
+"shown": "4.9M",
+"server": 4856463.083082438,
+"right": true,
+"unit": "FBA consumption (molecules/s)",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "FBA consumption (molecules/s)",
+"where": "CPD-9728, row 49",
+"shown": "709k",
+"server": 708902.3471175181,
+"right": true,
+"unit": "FBA consumption (molecules/s)",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "FBA consumption (molecules/s)",
+"where": "5-10-METHENYL-THF, row 62",
+"shown": "611k",
+"server": 610689.8450268824,
+"right": true,
+"unit": "FBA consumption (molecules/s)",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "FBA consumption (molecules/s)",
+"where": "OXALO-SUCCINATE, row 33",
+"shown": "1.1M",
+"server": 1126732.5538739196,
+"right": true,
+"unit": "FBA consumption (molecules/s)",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "FBA consumption (molecules/s)",
+"where": "OXALACETIC_ACID, row 16",
+"shown": "2.3M",
+"server": 2254529.606291856,
+"right": true,
+"unit": "FBA consumption (molecules/s)",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "FBA consumption (molecules/s)",
+"where": "FRUCTOSE-6P, row 39",
+"shown": "842k",
+"server": 842140.8335014924,
+"right": true,
+"unit": "FBA consumption (molecules/s)",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "FBA consumption (molecules/s)",
+"where": "FUM, row 3",
+"shown": "14M",
+"server": 13787129.474282857,
+"right": true,
+"unit": "FBA consumption (molecules/s)",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "FBA consumption (molecules/s)",
+"where": "RIBULOSE-5P, row 38",
+"shown": "880k",
+"server": 879507.8207348654,
+"right": true,
+"unit": "FBA consumption (molecules/s)",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "FBA consumption (molecules/s)",
+"where": "GLYOX, row 31",
+"shown": "1.2M",
+"server": 1208149.8981691138,
+"right": true,
+"unit": "FBA consumption (molecules/s)",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "FBA consumption (molecules/s)",
+"where": "WATER, row 1",
+"shown": "65M",
+"server": 64895203.838219374,
+"right": true,
+"unit": "FBA consumption (molecules/s)",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "FBA consumption (molecules/s)",
+"where": "AMP, row 32",
+"shown": "2.5M",
+"server": 2507176.018419466,
+"right": true,
+"unit": "FBA consumption (molecules/s)",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "FBA consumption (molecules/s)",
+"where": "CYTOSINE, row 63",
+"shown": "1,800",
+"server": 1800.3879709028265,
+"right": true,
+"unit": "FBA consumption (molecules/s)",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Count at start",
+"where": "ADENODEAMIN-MONOMER, row 72",
+"shown": "445",
+"server": 445.0,
+"right": true,
+"unit": "Count at start",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Count at start",
+"where": "EG11101-MONOMER, row 42",
+"shown": "39",
+"server": 39.0,
+"right": true,
+"unit": "Count at start",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Count at start",
+"where": "EG11436-MONOMER, row 95",
+"shown": "97",
+"server": 97.0,
+"right": true,
+"unit": "Count at start",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Count at start",
+"where": "G7213-MONOMER, row 10",
+"shown": "62",
+"server": 62.0,
+"right": true,
+"unit": "Count at start",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Count at start",
+"where": "BCCP-MONOMER, row 35",
+"shown": "2,431",
+"server": 2431.0,
+"right": true,
+"unit": "Count at start",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Count at start",
+"where": "EG10626-MONOMER, row 21",
+"shown": "162",
+"server": 162.0,
+"right": true,
+"unit": "Count at start",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Count at start",
+"where": "G7242-MONOMER, row 99",
+"shown": "506",
+"server": 506.0,
+"right": true,
+"unit": "Count at start",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Count at start",
+"where": "AGAD-MONOMER, row 88",
+"shown": "10",
+"server": 10.0,
+"right": true,
+"unit": "Count at start",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Count at start",
+"where": "G6103-MONOMER, row 6",
+"shown": "68",
+"server": 68.0,
+"right": true,
+"unit": "Count at start",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Count at start",
+"where": "G6669-MONOMER, row 30",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Count at start",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Count at start",
+"where": "THIOESTERII-MONOMER, row 63",
+"shown": "407",
+"server": 407.0,
+"right": true,
+"unit": "Count at start",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Count at start",
+"where": "G6381-MONOMER, row 16",
+"shown": "304",
+"server": 304.0,
+"right": true,
+"unit": "Count at start",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "at end",
+"where": "G6103-MONOMER, row 6",
+"shown": "103",
+"server": 103.0,
+"right": true,
+"unit": "at end",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "at end",
+"where": "EG11811-MONOMER, row 96",
+"shown": "3",
+"server": 3.0,
+"right": true,
+"unit": "at end",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "at end",
+"where": "ARGDECARBOXDEG-MONOMER, row 80",
+"shown": "4",
+"server": 4.0,
+"right": true,
+"unit": "at end",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "at end",
+"where": "YAGC-MONOMER, row 85",
+"shown": "27",
+"server": 27.0,
+"right": true,
+"unit": "at end",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "at end",
+"where": "ACETATEKINA-MONOMER, row 40",
+"shown": "4,743",
+"server": 4743.0,
+"right": true,
+"unit": "at end",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "at end",
+"where": "G7686-MONOMER, row 22",
+"shown": "204",
+"server": 204.0,
+"right": true,
+"unit": "at end",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "at end",
+"where": "ACS-MONOMER, row 59",
+"shown": "643",
+"server": 643.0,
+"right": true,
+"unit": "at end",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "at end",
+"where": "ADENODEAMIN-MONOMER, row 72",
+"shown": "2,108",
+"server": 2108.0,
+"right": true,
+"unit": "at end",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "at end",
+"where": "ACETYLORNDEACET-MONOMER, row 44",
+"shown": "495",
+"server": 495.0,
+"right": true,
+"unit": "at end",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "at end",
+"where": "THIH-MONOMER, row 1",
+"shown": "5,007",
+"server": 5007.0,
+"right": true,
+"unit": "at end",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "at end",
+"where": "G6671-MONOMER, row 31",
+"shown": "345",
+"server": 345.0,
+"right": true,
+"unit": "at end",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "at end",
+"where": "EG12633-MONOMER, row 83",
+"shown": "1,141",
+"server": 1141.0,
+"right": true,
+"unit": "at end",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Net change",
+"where": "G6196-MONOMER, row 4",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Net change",
+"where": "G7634-MONOMER, row 90",
+"shown": "−1",
+"server": -1.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Net change",
+"where": "EG11101-MONOMER, row 42",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Net change",
+"where": "ADENYLYLSULFKIN-MONOMER, row 77",
+"shown": "+835",
+"server": 835.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Net change",
+"where": "G6380-MONOMER, row 15",
+"shown": "+249",
+"server": 249.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Net change",
+"where": "EG11703-MONOMER, row 51",
+"shown": "+705",
+"server": 705.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Net change",
+"where": "ACRD-MONOMER, row 53",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Net change",
+"where": "ADENYLOSUCCINATE-SYN-MONOMER, row 76",
+"shown": "+3,430",
+"server": 3430.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Net change",
+"where": "E1P-MONOMER, row 37",
+"shown": "+2,702",
+"server": 2702.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Net change",
+"where": "EG12116-MONOMER, row 56",
+"shown": "+147",
+"server": 147.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Net change",
+"where": "AROD-MONOMER, row 8",
+"shown": "+3,318",
+"server": 3318.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Net change",
+"where": "G7630-MONOMER, row 89",
+"shown": "+44",
+"server": 44.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Initiations",
+"where": "EG11384-MONOMER, row 93",
+"shown": "126",
+"server": 126,
+"right": true,
+"unit": "Initiations",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Initiations",
+"where": "AGAB-MONOMER, row 86",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "Initiations",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Initiations",
+"where": "ADENODEAMIN-MONOMER, row 72",
+"shown": "33",
+"server": 33,
+"right": true,
+"unit": "Initiations",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Initiations",
+"where": "ACRD-MONOMER, row 53",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Initiations",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Initiations",
+"where": "B1791-MONOMER, row 5",
+"shown": "2",
+"server": 2,
+"right": true,
+"unit": "Initiations",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Initiations",
+"where": "G7184-MONOMER, row 98",
+"shown": "5",
+"server": 5,
+"right": true,
+"unit": "Initiations",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Initiations",
+"where": "EG11178-MONOMER, row 11",
+"shown": "11",
+"server": 11,
+"right": true,
+"unit": "Initiations",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Initiations",
+"where": "ACETYLORNDEACET-MONOMER, row 44",
+"shown": "9",
+"server": 9,
+"right": true,
+"unit": "Initiations",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Initiations",
+"where": "THIH-MONOMER, row 1",
+"shown": "37",
+"server": 37,
+"right": true,
+"unit": "Initiations",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Initiations",
+"where": "CARBOXYL-TRANSFERASE-ALPHA-MONOMER, row 34",
+"shown": "14",
+"server": 14,
+"right": true,
+"unit": "Initiations",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Initiations",
+"where": "G7595-MONOMER, row 84",
+"shown": "10",
+"server": 10,
+"right": true,
+"unit": "Initiations",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Initiations",
+"where": "ASL-MONOMER, row 75",
+"shown": "59",
+"server": 59,
+"right": true,
+"unit": "Initiations",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Half-life (min)",
+"where": "EG11385-MONOMER, row 94",
+"shown": "1,459",
+"server": 1458.9,
+"right": true,
+"unit": "Half-life (min)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Half-life (min)",
+"where": "AGAC-MONOMER, row 87",
+"shown": "600",
+"server": 600.0,
+"right": true,
+"unit": "Half-life (min)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Half-life (min)",
+"where": "G7687-MONOMER, row 25",
+"shown": "600",
+"server": 600.0,
+"right": true,
+"unit": "Half-life (min)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Half-life (min)",
+"where": "G7213-MONOMER, row 10",
+"shown": "600",
+"server": 600.0,
+"right": true,
+"unit": "Half-life (min)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Half-life (min)",
+"where": "ICITDEHASE-KIN-PHOSPHA, row 39",
+"shown": "600",
+"server": 600.0,
+"right": true,
+"unit": "Half-life (min)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Half-life (min)",
+"where": "BCCP-MONOMER, row 35",
+"shown": "9.5",
+"server": 9.5,
+"right": true,
+"unit": "Half-life (min)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Half-life (min)",
+"where": "AGAD-MONOMER, row 88",
+"shown": "600",
+"server": 600.0,
+"right": true,
+"unit": "Half-life (min)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Half-life (min)",
+"where": "ACONITASE-MONOMER, row 48",
+"shown": "32",
+"server": 32.3,
+"right": true,
+"unit": "Half-life (min)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Half-life (min)",
+"where": "G7242-MONOMER, row 99",
+"shown": "5,000",
+"server": 5000.0,
+"right": true,
+"unit": "Half-life (min)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Half-life (min)",
+"where": "EG11811-MONOMER, row 96",
+"shown": "600",
+"server": 600.0,
+"right": true,
+"unit": "Half-life (min)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Half-life (min)",
+"where": "ADHE-MONOMER, row 78",
+"shown": "5,000",
+"server": 5000.0,
+"right": true,
+"unit": "Half-life (min)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Half-life (min)",
+"where": "G7630-MONOMER, row 89",
+"shown": "600",
+"server": 600.0,
+"right": true,
+"unit": "Half-life (min)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Translation efficiency (percentile)",
+"where": "THIOESTERII-MONOMER, row 63",
+"shown": "80",
+"server": 80,
+"right": true,
+"unit": "Translation efficiency (percentile)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Translation efficiency (percentile)",
+"where": "HOLO-ACP-SYNTH-MONOMER, row 49",
+"shown": "28",
+"server": 28,
+"right": true,
+"unit": "Translation efficiency (percentile)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Translation efficiency (percentile)",
+"where": "G7657-MONOMER, row 45",
+"shown": "85",
+"server": 85,
+"right": true,
+"unit": "Translation efficiency (percentile)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Translation efficiency (percentile)",
+"where": "ICITDEHASE-KIN-PHOSPHA, row 39",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Translation efficiency (percentile)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Translation efficiency (percentile)",
+"where": "E1P-MONOMER, row 37",
+"shown": "71",
+"server": 71,
+"right": true,
+"unit": "Translation efficiency (percentile)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Translation efficiency (percentile)",
+"where": "G7184-MONOMER, row 98",
+"shown": "76",
+"server": 76,
+"right": true,
+"unit": "Translation efficiency (percentile)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Translation efficiency (percentile)",
+"where": "EG11724-MONOMER, row 71",
+"shown": "47",
+"server": 47,
+"right": true,
+"unit": "Translation efficiency (percentile)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Translation efficiency (percentile)",
+"where": "EG11178-MONOMER, row 11",
+"shown": "72",
+"server": 72,
+"right": true,
+"unit": "Translation efficiency (percentile)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Translation efficiency (percentile)",
+"where": "EG10626-MONOMER, row 21",
+"shown": "73",
+"server": 73,
+"right": true,
+"unit": "Translation efficiency (percentile)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Translation efficiency (percentile)",
+"where": "ACETYLGLUTKIN-MONOMER, row 43",
+"shown": "43",
+"server": 43,
+"right": true,
+"unit": "Translation efficiency (percentile)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Translation efficiency (percentile)",
+"where": "G7685-MONOMER, row 23",
+"shown": "7",
+"server": 7,
+"right": true,
+"unit": "Translation efficiency (percentile)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Translation efficiency (percentile)",
+"where": "G7688-MONOMER, row 24",
+"shown": "38",
+"server": 38,
+"right": true,
+"unit": "Translation efficiency (percentile)",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Subunit types",
+"where": "FUMARASE-A, row 76",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "Subunit types",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Subunit types",
+"where": "CPLX0-7956, row 26",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "Subunit types",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Subunit types",
+"where": "APORNAP-CPLX, row 35",
+"shown": "3",
+"server": 3,
+"right": true,
+"unit": "Subunit types",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Subunit types",
+"where": "CPLX0-8239, row 61",
+"shown": "2",
+"server": 2,
+"right": true,
+"unit": "Subunit types",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Subunit types",
+"where": "TYRS-CPLX, row 72",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "Subunit types",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Subunit types",
+"where": "ENOLASE-CPLX, row 45",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "Subunit types",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Subunit types",
+"where": "CPLX0-7686, row 34",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "Subunit types",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Subunit types",
+"where": "CPLX0-8585, row 12",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "Subunit types",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Subunit types",
+"where": "CPLX0-3955, row 51",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "Subunit types",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Subunit types",
+"where": "CPLX0-7536, row 42",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "Subunit types",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Subunit types",
+"where": "CITRATE-SI-SYNTHASE, row 73",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "Subunit types",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Subunit types",
+"where": "CPLX0-3923, row 18",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "Subunit types",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Initial count (model build)",
+"where": "ASPAMINOTRANS-DIMER, row 32",
+"shown": "6,813",
+"server": 6813,
+"right": true,
+"unit": "Initial count (model build)",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Initial count (model build)",
+"where": "PSERTRANSAM-CPLX, row 36",
+"shown": "6,443",
+"server": 6443,
+"right": true,
+"unit": "Initial count (model build)",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Initial count (model build)",
+"where": "PHES-CPLX, row 47",
+"shown": "1,202",
+"server": 1202,
+"right": true,
+"unit": "Initial count (model build)",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Initial count (model build)",
+"where": "CPLX0-7956, row 26",
+"shown": "7,278",
+"server": 7278,
+"right": true,
+"unit": "Initial count (model build)",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Initial count (model build)",
+"where": "CPLX0-7877, row 77",
+"shown": "2,543",
+"server": 2543,
+"right": true,
+"unit": "Initial count (model build)",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Initial count (model build)",
+"where": "CPLX0-7747, row 4",
+"shown": "23.6k",
+"server": 23631,
+"right": true,
+"unit": "Initial count (model build)",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Initial count (model build)",
+"where": "CPLX0-8240, row 70",
+"shown": "1,979",
+"server": 1979,
+"right": true,
+"unit": "Initial count (model build)",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Initial count (model build)",
+"where": "TPI, row 33",
+"shown": "6,468",
+"server": 6468,
+"right": true,
+"unit": "Initial count (model build)",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Initial count (model build)",
+"where": "GLYOXI-CPLX, row 29",
+"shown": "2,951",
+"server": 2951,
+"right": true,
+"unit": "Initial count (model build)",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Initial count (model build)",
+"where": "SAICARSYN-CPLX, row 87",
+"shown": "2,362",
+"server": 2362,
+"right": true,
+"unit": "Initial count (model build)",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Initial count (model build)",
+"where": "FRUCBISALD-CLASSII, row 17",
+"shown": "9,856",
+"server": 9856,
+"right": true,
+"unit": "Initial count (model build)",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Initial count (model build)",
+"where": "CPLX0-8005, row 93",
+"shown": "1,766",
+"server": 1766,
+"right": true,
+"unit": "Initial count (model build)",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Start of run",
+"where": "ASPAMINOTRANS-DIMER, row 32",
+"shown": "6,813",
+"server": 6813.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Start of run",
+"where": "ACSERLYA-CPLX, row 11",
+"shown": "13.4k",
+"server": 13427.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Start of run",
+"where": "NAD-SYNTH-CPLX, row 41",
+"shown": "2,013",
+"server": 2013.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Start of run",
+"where": "CPLX0-7686, row 34",
+"shown": "6,755",
+"server": 6755.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Start of run",
+"where": "CPLX0-8223, row 0",
+"shown": "100k",
+"server": 100178.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Start of run",
+"where": "CPLX0-8005, row 93",
+"shown": "1,766",
+"server": 1766.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Start of run",
+"where": "CPLX0-3962, row 21",
+"shown": "9,419",
+"server": 9419.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Start of run",
+"where": "HOMOSERKIN-CPLX, row 38",
+"shown": "455",
+"server": 455.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Start of run",
+"where": "TYRS-CPLX, row 72",
+"shown": "1,006",
+"server": 1006.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Start of run",
+"where": "CPLX0-7614, row 82",
+"shown": "401",
+"server": 401.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Start of run",
+"where": "ASP-SEMIALDEHYDE-DEHYDROGENASE-CPLX, row 22",
+"shown": "9,843",
+"server": 9843.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Start of run",
+"where": "ACETOLACTSYNI-CPLX, row 46",
+"shown": "309",
+"server": 309.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "End of run",
+"where": "ISOCITHASE-CPLX, row 5",
+"shown": "45k",
+"server": 45044.0,
+"right": true,
+"unit": "End of run ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "End of run",
+"where": "CPLX0-235, row 78",
+"shown": "4,104",
+"server": 4104.0,
+"right": true,
+"unit": "End of run ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "End of run",
+"where": "CPLX0-8192, row 30",
+"shown": "11.4k",
+"server": 11372.0,
+"right": true,
+"unit": "End of run ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "End of run",
+"where": "ACETOLACTSYNI-CPLX, row 46",
+"shown": "7,181",
+"server": 7181.0,
+"right": true,
+"unit": "End of run ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "End of run",
+"where": "CPLX0-3924, row 94",
+"shown": "3,334",
+"server": 3334.0,
+"right": true,
+"unit": "End of run ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "End of run",
+"where": "CPLX0-8256, row 6",
+"shown": "40.9k",
+"server": 40857.0,
+"right": true,
+"unit": "End of run ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "End of run",
+"where": "HOMOSERKIN-CPLX, row 38",
+"shown": "9,629",
+"server": 9629.0,
+"right": true,
+"unit": "End of run ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "End of run",
+"where": "FABZ-CPLX, row 86",
+"shown": "3,799",
+"server": 3799.0,
+"right": true,
+"unit": "End of run ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "End of run",
+"where": "CPLX0-7643, row 20",
+"shown": "15.1k",
+"server": 15109.0,
+"right": true,
+"unit": "End of run ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "End of run",
+"where": "THRS-CPLX, row 24",
+"shown": "13.6k",
+"server": 13587.0,
+"right": true,
+"unit": "End of run ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "End of run",
+"where": "MALATE-DEHASE, row 13",
+"shown": "19.5k",
+"server": 19480.0,
+"right": true,
+"unit": "End of run ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "End of run",
+"where": "SUCCCOASYN, row 96",
+"shown": "3,281",
+"server": 3281.0,
+"right": true,
+"unit": "End of run ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Net change",
+"where": "CPLX0-7877, row 77",
+"shown": "+1,568",
+"server": 1568.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Net change",
+"where": "CPLX0-3953, row 19",
+"shown": "+5,690",
+"server": 5690.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Net change",
+"where": "CPLX-157, row 49",
+"shown": "+2,944",
+"server": 2944.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Net change",
+"where": "CPLX0-7956, row 26",
+"shown": "+5,336",
+"server": 5336.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Net change",
+"where": "CPLX0-8240, row 70",
+"shown": "+2,297",
+"server": 2297.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Net change",
+"where": "FRUCBISALD-CLASSII, row 17",
+"shown": "+6,352",
+"server": 6352.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Net change",
+"where": "NUCLEOSIDE-DIP-KIN-CPLX, row 74",
+"shown": "+1,573",
+"server": 1573.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Net change",
+"where": "CPLX0-7747, row 4",
+"shown": "+24k",
+"server": 23996.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Net change",
+"where": "CHEZ-CPLX, row 90",
+"shown": "+1,813",
+"server": 1813.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Net change",
+"where": "ASPKINIHOMOSERDEHYDROGI-CPLX, row 40",
+"shown": "+8,411",
+"server": 8411.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Net change",
+"where": "CPLX0-7711, row 43",
+"shown": "+2,270",
+"server": 2270.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Net change",
+"where": "6PGLUCONDEHYDROG-CPLX, row 67",
+"shown": "+2,377",
+"server": 2377.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of tus",
+"kind": "No. of genes",
+"where": "TU0-1201, row 93",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "No. of genes",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "No. of genes",
+"where": "tyrV-tRNA, row 42",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "No. of genes",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "No. of genes",
+"where": "TU00492, row 34",
+"shown": "3",
+"server": 3,
+"right": true,
+"unit": "No. of genes",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "No. of genes",
+"where": "TU00496, row 13",
+"shown": "3",
+"server": 3,
+"right": true,
+"unit": "No. of genes",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "No. of genes",
+"where": "TU0-1182, row 4",
+"shown": "4",
+"server": 4,
+"right": true,
+"unit": "No. of genes",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "No. of genes",
+"where": "TU00514, row 33",
+"shown": "2",
+"server": 2,
+"right": true,
+"unit": "No. of genes",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "No. of genes",
+"where": "TU00498, row 49",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "No. of genes",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "No. of genes",
+"where": "TU00499, row 37",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "No. of genes",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "No. of genes",
+"where": "TU0-13704, row 21",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "No. of genes",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "No. of genes",
+"where": "TU00520, row 20",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "No. of genes",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "No. of genes",
+"where": "TU0-1186, row 5",
+"shown": "4",
+"server": 4,
+"right": true,
+"unit": "No. of genes",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "No. of genes",
+"where": "TU00510, row 46",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "No. of genes",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "Initiations",
+"where": "TU00509, row 44",
+"shown": "2,689",
+"server": 2689,
+"right": true,
+"unit": "Initiations ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of tus",
+"kind": "Initiations",
+"where": "leuZ-tRNA, row 53",
+"shown": "2,070",
+"server": 2070,
+"right": true,
+"unit": "Initiations ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of tus",
+"kind": "Initiations",
+"where": "glyW-tRNA, row 47",
+"shown": "2,383",
+"server": 2383,
+"right": true,
+"unit": "Initiations ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of tus",
+"kind": "Initiations",
+"where": "TU00492, row 34",
+"shown": "3,326",
+"server": 3326,
+"right": true,
+"unit": "Initiations ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of tus",
+"kind": "Initiations",
+"where": "TU0-13485, row 98",
+"shown": "288",
+"server": 288,
+"right": true,
+"unit": "Initiations ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of tus",
+"kind": "Initiations",
+"where": "TU00498, row 49",
+"shown": "2,368",
+"server": 2368,
+"right": true,
+"unit": "Initiations ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of tus",
+"kind": "Initiations",
+"where": "EG10901_RNA, row 80",
+"shown": "506",
+"server": 506,
+"right": true,
+"unit": "Initiations ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of tus",
+"kind": "Initiations",
+"where": "TU0-1201, row 93",
+"shown": "320",
+"server": 320,
+"right": true,
+"unit": "Initiations ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of tus",
+"kind": "Initiations",
+"where": "TU00519, row 7",
+"shown": "6,638",
+"server": 6638,
+"right": true,
+"unit": "Initiations ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of tus",
+"kind": "Initiations",
+"where": "TU0-8476, row 50",
+"shown": "2,280",
+"server": 2280,
+"right": true,
+"unit": "Initiations ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of tus",
+"kind": "Initiations",
+"where": "TU0-13704, row 21",
+"shown": "4,348",
+"server": 4348,
+"right": true,
+"unit": "Initiations ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of tus",
+"kind": "Initiations",
+"where": "TU-8389, row 81",
+"shown": "505",
+"server": 505,
+"right": true,
+"unit": "Initiations ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of tus",
+"kind": "Mean synthesis probability",
+"where": "TU0-14372, row 28",
+"shown": "0.010",
+"server": 0.010115277953445911,
+"right": true,
+"unit": "Mean synthesis probability",
+"basis": "Per cell"
+},
+{
+"page": "list of tus",
+"kind": "Mean synthesis probability",
+"where": "TU00346, row 76",
+"shown": "3.2×10⁻³",
+"server": 0.0031626431737095118,
+"right": true,
+"unit": "Mean synthesis probability",
+"basis": "Per cell"
+},
+{
+"page": "list of tus",
+"kind": "Mean synthesis probability",
+"where": "TU00090, row 74",
+"shown": "1.6×10⁻³",
+"server": 0.0016436452278867364,
+"right": true,
+"unit": "Mean synthesis probability",
+"basis": "Per cell"
+},
+{
+"page": "list of tus",
+"kind": "Mean synthesis probability",
+"where": "TU0-13036, row 38",
+"shown": "9.8×10⁻³",
+"server": 0.009830806404352188,
+"right": true,
+"unit": "Mean synthesis probability",
+"basis": "Per cell"
+},
+{
+"page": "list of tus",
+"kind": "Mean synthesis probability",
+"where": "TU00139, row 71",
+"shown": "1.2×10⁻³",
+"server": 0.001230612164363265,
+"right": true,
+"unit": "Mean synthesis probability",
+"basis": "Per cell"
+},
+{
+"page": "list of tus",
+"kind": "Mean synthesis probability",
+"where": "TU00509, row 44",
+"shown": "8.4×10⁻³",
+"server": 0.008384041488170624,
+"right": true,
+"unit": "Mean synthesis probability",
+"basis": "Per cell"
+},
+{
+"page": "list of tus",
+"kind": "Mean synthesis probability",
+"where": "TU00505, row 35",
+"shown": "8.2×10⁻³",
+"server": 0.00818981509655714,
+"right": true,
+"unit": "Mean synthesis probability",
+"basis": "Per cell"
+},
+{
+"page": "list of tus",
+"kind": "Mean synthesis probability",
+"where": "thrU-tRNA, row 8",
+"shown": "0.020",
+"server": 0.020015951246023178,
+"right": true,
+"unit": "Mean synthesis probability",
+"basis": "Per cell"
+},
+{
+"page": "list of tus",
+"kind": "Mean synthesis probability",
+"where": "TU0-13001, row 57",
+"shown": "3.1×10⁻³",
+"server": 0.003149124328047037,
+"right": true,
+"unit": "Mean synthesis probability",
+"basis": "Per cell"
+},
+{
+"page": "list of tus",
+"kind": "Mean synthesis probability",
+"where": "TU00348, row 78",
+"shown": "1.4×10⁻³",
+"server": 0.0014068366726860404,
+"right": true,
+"unit": "Mean synthesis probability",
+"basis": "Per cell"
+},
+{
+"page": "list of tus",
+"kind": "Mean synthesis probability",
+"where": "glyT-tRNA, row 29",
+"shown": "9.9×10⁻³",
+"server": 0.009896410629153252,
+"right": true,
+"unit": "Mean synthesis probability",
+"basis": "Per cell"
+},
+{
+"page": "list of tus",
+"kind": "Mean synthesis probability",
+"where": "EG10901_RNA, row 80",
+"shown": "1.3×10⁻³",
+"server": 0.0012592944549396634,
+"right": true,
+"unit": "Mean synthesis probability",
+"basis": "Per cell"
+},
+{
+"page": "list of tus",
+"kind": "ppGpp fold change",
+"where": "thrT-tRNA, row 3",
+"shown": "0.73",
+"server": 0.731,
+"right": true,
+"unit": "ppGpp fold change",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "ppGpp fold change",
+"where": "leuZ-tRNA, row 53",
+"shown": "1.3",
+"server": 1.264,
+"right": true,
+"unit": "ppGpp fold change",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "ppGpp fold change",
+"where": "TU00339, row 67",
+"shown": "0.60",
+"server": 0.6,
+"right": true,
+"unit": "ppGpp fold change",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "ppGpp fold change",
+"where": "TU0-13035, row 56",
+"shown": "1.3",
+"server": 1.264,
+"right": true,
+"unit": "ppGpp fold change",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "ppGpp fold change",
+"where": "TU0-6509, row 60",
+"shown": "1.3",
+"server": 1.264,
+"right": true,
+"unit": "ppGpp fold change",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "ppGpp fold change",
+"where": "TU00014, row 83",
+"shown": "1.3",
+"server": 1.264,
+"right": true,
+"unit": "ppGpp fold change",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "ppGpp fold change",
+"where": "TU0-3561, row 39",
+"shown": "1.3",
+"server": 1.264,
+"right": true,
+"unit": "ppGpp fold change",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "ppGpp fold change",
+"where": "TU00472, row 68",
+"shown": "1.1",
+"server": 1.062,
+"right": true,
+"unit": "ppGpp fold change",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "ppGpp fold change",
+"where": "TU0-1186, row 5",
+"shown": "0.70",
+"server": 0.705,
+"right": true,
+"unit": "ppGpp fold change",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "ppGpp fold change",
+"where": "EG10901_RNA, row 80",
+"shown": "0.58",
+"server": 0.584,
+"right": true,
+"unit": "ppGpp fold change",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "ppGpp fold change",
+"where": "TU00178, row 54",
+"shown": "9.0",
+"server": 9.017,
+"right": true,
+"unit": "ppGpp fold change",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "ppGpp fold change",
+"where": "tyrV-tRNA, row 42",
+"shown": "0.73",
+"server": 0.731,
+"right": true,
+"unit": "ppGpp fold change",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "Basal synthesis probability",
+"where": "rpsA, row 69",
+"shown": "1.2×10⁻³",
+"server": 0.0011752110983959468,
+"right": true,
+"unit": "Basal synthesis probability",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "Basal synthesis probability",
+"where": "TU00510, row 46",
+"shown": "4.7×10⁻³",
+"server": 0.004727544849573998,
+"right": true,
+"unit": "Basal synthesis probability",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "Basal synthesis probability",
+"where": "TU00348, row 78",
+"shown": "8.0×10⁻⁴",
+"server": 0.0008024706340375281,
+"right": true,
+"unit": "Basal synthesis probability",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "Basal synthesis probability",
+"where": "TU0-1189, row 16",
+"shown": "7.4×10⁻³",
+"server": 0.0073736089869554855,
+"right": true,
+"unit": "Basal synthesis probability",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "Basal synthesis probability",
+"where": "TU00347, row 63",
+"shown": "1.4×10⁻³",
+"server": 0.0014130419191898927,
+"right": true,
+"unit": "Basal synthesis probability",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "Basal synthesis probability",
+"where": "TU0-42652, row 26",
+"shown": "2.3×10⁻³",
+"server": 0.002250438189723209,
+"right": true,
+"unit": "Basal synthesis probability",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "Basal synthesis probability",
+"where": "TU0-1182, row 4",
+"shown": "7.4×10⁻³",
+"server": 0.0073736089869554855,
+"right": true,
+"unit": "Basal synthesis probability",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "Basal synthesis probability",
+"where": "TU00497, row 41",
+"shown": "6.5×10⁻³",
+"server": 0.006536727746085815,
+"right": true,
+"unit": "Basal synthesis probability",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "Basal synthesis probability",
+"where": "TU0-13001, row 57",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Basal synthesis probability",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "Basal synthesis probability",
+"where": "TU0-14371, row 51",
+"shown": "2.3×10⁻³",
+"server": 0.002324041352394038,
+"right": true,
+"unit": "Basal synthesis probability",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "Basal synthesis probability",
+"where": "TU00515, row 17",
+"shown": "8.5×10⁻³",
+"server": 0.008466263925213042,
+"right": true,
+"unit": "Basal synthesis probability",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "Basal synthesis probability",
+"where": "TU0-1183, row 0",
+"shown": "7.4×10⁻³",
+"server": 0.0073736089869554855,
+"right": true,
+"unit": "Basal synthesis probability",
+"basis": "model build"
+},
+{
+"page": "list of reactions",
+"kind": "Mean net flux (reactions/s)",
+"where": "R15-RXN-MET/2-KETOGLUTARATE//CPD-479/GLT.33., row 15",
+"shown": "+1.2M",
+"server": 1193240.7145269874,
+"right": true,
+"unit": "Mean net flux (reactions/s) ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of reactions",
+"kind": "Mean net flux (reactions/s)",
+"where": "METHENYLTHFCYCLOHYDRO-RXN-5-10-METHENYL-THF/WATER//10-FORMYL-THF/PROTON.46., row 44",
+"shown": "+603k",
+"server": 603428.0444853308,
+"right": true,
+"unit": "Mean net flux (reactions/s) ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of reactions",
+"kind": "Mean net flux (reactions/s)",
+"where": "FUMHYDR-RXN__FUMARASE-C, row 10",
+"shown": "−1.6M",
+"server": -1624941.9453073812,
+"right": true,
+"unit": "Mean net flux (reactions/s) ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of reactions",
+"kind": "Mean net flux (reactions/s)",
+"where": "GLU6PDEHYDROG-RXN-ALPHA-GLC-6-P/NADP//D-6-P-GLUCONO-DELTA-LACTONE/NADPH/PROTON.61., row 74",
+"shown": "+243k",
+"server": 242971.01569256256,
+"right": true,
+"unit": "Mean net flux (reactions/s) ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of reactions",
+"kind": "Mean net flux (reactions/s)",
+"where": "PHOSGLYPHOS-RXN, row 84",
+"shown": "−164k",
+"server": -164346.78556363407,
+"right": true,
+"unit": "Mean net flux (reactions/s) ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of reactions",
+"kind": "Mean net flux (reactions/s)",
+"where": "PRPPAMIDOTRANS-RXN, row 97",
+"shown": "+152k",
+"server": 152323.85170187414,
+"right": true,
+"unit": "Mean net flux (reactions/s) ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of reactions",
+"kind": "Mean net flux (reactions/s)",
+"where": "RXN0-2382, row 33",
+"shown": "+696k",
+"server": 695591.0123462342,
+"right": true,
+"unit": "Mean net flux (reactions/s) ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of reactions",
+"kind": "Mean net flux (reactions/s)",
+"where": "GLUTDEHYD-RXN__GDHA-CPLX, row 75",
+"shown": "+240k",
+"server": 239756.23301135248,
+"right": true,
+"unit": "Mean net flux (reactions/s) ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of reactions",
+"kind": "Mean net flux (reactions/s)",
+"where": "RXN0-268, row 49",
+"shown": "−507k",
+"server": -507420.517084114,
+"right": true,
+"unit": "Mean net flux (reactions/s) ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of reactions",
+"kind": "Mean net flux (reactions/s)",
+"where": "PYRUVFORMLY-RXN, row 23",
+"shown": "+984k",
+"server": 983840.8576948865,
+"right": true,
+"unit": "Mean net flux (reactions/s) ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of reactions",
+"kind": "Mean net flux (reactions/s)",
+"where": "TRANS-RXN0-545[CCO-PM-BAC-NEG]-CARBON-DIOXIDE//CARBON-DIOXIDE.47., row 12",
+"shown": "−1.4M",
+"server": -1385705.1537471355,
+"right": true,
+"unit": "Mean net flux (reactions/s) ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of reactions",
+"kind": "Mean net flux (reactions/s)",
+"where": "3-CH3-2-OXOBUTANOATE-OH-CH3-XFER-RXN-METHYLENE-THF/2-KETO-ISOVALERATE/WATER//2-DEHYDROPANTOATE/THF.62., row 65",
+"shown": "−389k",
+"server": -388859.39251914213,
+"right": true,
+"unit": "Mean net flux (reactions/s) ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of parameters",
+"kind": "Value",
+"where": "new_gene_exp_free_baseline, row 28",
+"shown": "2.9×10⁻¹⁰",
+"server": 2.855602911429768e-10,
+"right": true,
+"unit": "Value",
+"basis": "model build"
+},
+{
+"page": "list of parameters",
+"kind": "Value",
+"where": "pH, row 34",
+"shown": "7.2",
+"server": 7.2,
+"right": true,
+"unit": "Value",
+"basis": "model build"
+},
+{
+"page": "list of parameters",
+"kind": "Value",
+"where": "sensitivity_analysis_kcat_endo, row 43",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Value",
+"basis": "model build"
+},
+{
+"page": "list of parameters",
+"kind": "Value",
+"where": "new_gene_rna_expression_baseline, row 31",
+"shown": "3.5×10⁻¹⁰",
+"server": 3.461732338318451e-10,
+"right": true,
+"unit": "Value",
+"basis": "model build"
+},
+{
+"page": "list of parameters",
+"kind": "Value",
+"where": "_rrna16s_mass_sub_fraction, row 1",
+"shown": "0.271",
+"server": 0.271,
+"right": true,
+"unit": "Value",
+"basis": "model build"
+},
+{
+"page": "list of parameters",
+"kind": "Value",
+"where": "RNAP_elongation_rate_for_stable_RNA, row 40",
+"shown": "85",
+"server": 85.0,
+"right": true,
+"unit": "Value",
+"basis": "model build"
+},
+{
+"page": "list of parameters",
+"kind": "Value",
+"where": "KI_SpoT_ppGpp_degradation, row 21",
+"shown": "20",
+"server": 20.0,
+"right": true,
+"unit": "Value",
+"basis": "model build"
+},
+{
+"page": "list of parameters",
+"kind": "Value",
+"where": "new_gene_reg_basal_prob_baseline, row 30",
+"shown": "8.9×10⁻¹⁰",
+"server": 8.92401929277839e-10,
+"right": true,
+"unit": "Value",
+"basis": "model build"
+},
+{
+"page": "list of parameters",
+"kind": "Value",
+"where": "fraction_supply_inhibited, row 11",
+"shown": "0.01",
+"server": 0.01,
+"right": true,
+"unit": "Value",
+"basis": "model build"
+},
+{
+"page": "list of parameters",
+"kind": "Value",
+"where": "sensitivity_analysis_alpha, row 42",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Value",
+"basis": "model build"
+},
+{
+"page": "list of parameters",
+"kind": "Value",
+"where": "_mrna_mass_sub_fraction, row 0",
+"shown": "0.041",
+"server": 0.041,
+"right": true,
+"unit": "Value",
+"basis": "model build"
+},
+{
+"page": "list of parameters",
+"kind": "Value",
+"where": "ppi_concentration, row 35",
+"shown": "5.0×10⁻⁴",
+"server": 0.0005,
+"right": true,
+"unit": "Value",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Activates",
+"where": "PC00027, row 6",
+"shown": "55",
+"server": 55,
+"right": true,
+"unit": "Activates",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Activates",
+"where": "CPLX0-7740, row 10",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Activates",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Activates",
+"where": "PHOSPHO-ARCA, row 3",
+"shown": "34",
+"server": 34,
+"right": true,
+"unit": "Activates",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Activates",
+"where": "PHOSPHO-DCUR, row 22",
+"shown": "6",
+"server": 6,
+"right": true,
+"unit": "Activates",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Activates",
+"where": "PHOSPHO-NARL, row 7",
+"shown": "14",
+"server": 14,
+"right": true,
+"unit": "Activates",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Activates",
+"where": "MONOMER0-160, row 12",
+"shown": "3",
+"server": 3,
+"right": true,
+"unit": "Activates",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Activates",
+"where": "PC00010, row 2",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Activates",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Activates",
+"where": "CPLX-125, row 11",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Activates",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Activates",
+"where": "EG12123-MONOMER, row 20",
+"shown": "2",
+"server": 2,
+"right": true,
+"unit": "Activates",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Activates",
+"where": "PUTA-CPLX, row 17",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Activates",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Activates",
+"where": "PHOSPHO-BAER, row 21",
+"shown": "4",
+"server": 4,
+"right": true,
+"unit": "Activates",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Activates",
+"where": "MONOMER0-162, row 13",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Activates",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Represses",
+"where": "MONOMER0-160, row 12",
+"shown": "6",
+"server": 6,
+"right": true,
+"unit": "Represses ▼",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Represses",
+"where": "FNR-4FE-4S-CPLX, row 8",
+"shown": "18",
+"server": 18,
+"right": true,
+"unit": "Represses ▼",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Represses",
+"where": "PHOSPHO-BAER, row 21",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Represses ▼",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Represses",
+"where": "PD00288, row 1",
+"shown": "63",
+"server": 63,
+"right": true,
+"unit": "Represses ▼",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Represses",
+"where": "CPLX0-7796, row 9",
+"shown": "13",
+"server": 13,
+"right": true,
+"unit": "Represses ▼",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Represses",
+"where": "PC00010, row 2",
+"shown": "44",
+"server": 44,
+"right": true,
+"unit": "Represses ▼",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Represses",
+"where": "PHOSPHO-NARL, row 7",
+"shown": "23",
+"server": 23,
+"right": true,
+"unit": "Represses ▼",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Represses",
+"where": "CPLX0-7669, row 18",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Represses ▼",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Represses",
+"where": "PD00519, row 15",
+"shown": "4",
+"server": 4,
+"right": true,
+"unit": "Represses ▼",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Represses",
+"where": "CPLX-125, row 11",
+"shown": "6",
+"server": 6,
+"right": true,
+"unit": "Represses ▼",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Represses",
+"where": "CPLX0-226, row 16",
+"shown": "3",
+"server": 3,
+"right": true,
+"unit": "Represses ▼",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Represses",
+"where": "PHOSPHO-DCUR, row 22",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Represses ▼",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "No fitted effect",
+"where": "PD00519, row 15",
+"shown": "5",
+"server": 5,
+"right": true,
+"unit": "No fitted effect",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "No fitted effect",
+"where": "CPLX-125, row 11",
+"shown": "3",
+"server": 3,
+"right": true,
+"unit": "No fitted effect",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "No fitted effect",
+"where": "CPLX0-228, row 5",
+"shown": "18",
+"server": 18,
+"right": true,
+"unit": "No fitted effect",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "No fitted effect",
+"where": "PHOSPHO-BAER, row 21",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "No fitted effect",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "No fitted effect",
+"where": "CPLX0-7916, row 19",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "No fitted effect",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "No fitted effect",
+"where": "PC00027, row 6",
+"shown": "35",
+"server": 35,
+"right": true,
+"unit": "No fitted effect",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "No fitted effect",
+"where": "CPLX0-7705, row 4",
+"shown": "41",
+"server": 41,
+"right": true,
+"unit": "No fitted effect",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "No fitted effect",
+"where": "EG12123-MONOMER, row 20",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "No fitted effect",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "No fitted effect",
+"where": "CPLX0-226, row 16",
+"shown": "107",
+"server": 107,
+"right": true,
+"unit": "No fitted effect",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "No fitted effect",
+"where": "PHOSPHO-ARCA, row 3",
+"shown": "61",
+"server": 61,
+"right": true,
+"unit": "No fitted effect",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "No fitted effect",
+"where": "CPLX0-7796, row 9",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "No fitted effect",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "No fitted effect",
+"where": "PD00288, row 1",
+"shown": "23",
+"server": 23,
+"right": true,
+"unit": "No fitted effect",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Promoter-bound copies (mean)",
+"where": "PD00519, row 15",
+"shown": "23",
+"server": 22.990498812351543,
+"right": true,
+"unit": "Promoter-bound copies (mean)",
+"basis": "Per cell"
+},
+{
+"page": "list of tfs",
+"kind": "Promoter-bound copies (mean)",
+"where": "PUTA-CPLX, row 17",
+"shown": "0.31",
+"server": 0.3056215360253365,
+"right": true,
+"unit": "Promoter-bound copies (mean)",
+"basis": "Per cell"
+},
+{
+"page": "list of tfs",
+"kind": "Promoter-bound copies (mean)",
+"where": "PHOSPHO-DCUR, row 22",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Promoter-bound copies (mean)",
+"basis": "Per cell"
+},
+{
+"page": "list of tfs",
+"kind": "Promoter-bound copies (mean)",
+"where": "MONOMER0-160, row 12",
+"shown": "32",
+"server": 31.785431512272368,
+"right": true,
+"unit": "Promoter-bound copies (mean)",
+"basis": "Per cell"
+},
+{
+"page": "list of tfs",
+"kind": "Promoter-bound copies (mean)",
+"where": "CPLX-125, row 11",
+"shown": "25",
+"server": 25.092636579572446,
+"right": true,
+"unit": "Promoter-bound copies (mean)",
+"basis": "Per cell"
+},
+{
+"page": "list of tfs",
+"kind": "Promoter-bound copies (mean)",
+"where": "CPLX0-7796, row 9",
+"shown": "0.39",
+"server": 0.38954869358669836,
+"right": true,
+"unit": "Promoter-bound copies (mean)",
+"basis": "Per cell"
+},
+{
+"page": "list of tfs",
+"kind": "Promoter-bound copies (mean)",
+"where": "PC00027, row 6",
+"shown": "427",
+"server": 427.0538400633412,
+"right": true,
+"unit": "Promoter-bound copies (mean)",
+"basis": "Per cell"
+},
+{
+"page": "list of tfs",
+"kind": "Promoter-bound copies (mean)",
+"where": "CPLX0-7916, row 19",
+"shown": "12",
+"server": 12.4972288202692,
+"right": true,
+"unit": "Promoter-bound copies (mean)",
+"basis": "Per cell"
+},
+{
+"page": "list of tfs",
+"kind": "Promoter-bound copies (mean)",
+"where": "PD00288, row 1",
+"shown": "375",
+"server": 375.22169437846395,
+"right": true,
+"unit": "Promoter-bound copies (mean)",
+"basis": "Per cell"
+},
+{
+"page": "list of tfs",
+"kind": "Promoter-bound copies (mean)",
+"where": "PC00010, row 2",
+"shown": "177",
+"server": 177.42121931908156,
+"right": true,
+"unit": "Promoter-bound copies (mean)",
+"basis": "Per cell"
+},
+{
+"page": "list of tfs",
+"kind": "Promoter-bound copies (mean)",
+"where": "CPLX0-7669, row 18",
+"shown": "1.3",
+"server": 1.3483768804433887,
+"right": true,
+"unit": "Promoter-bound copies (mean)",
+"basis": "Per cell"
+},
+{
+"page": "list of tfs",
+"kind": "Promoter-bound copies (mean)",
+"where": "FNR-4FE-4S-CPLX, row 8",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Promoter-bound copies (mean)",
+"basis": "Per cell"
+},
+{
+"page": "list of tfs",
+"kind": "Promoter-bound copies (max)",
+"where": "CPLX0-7669, row 18",
+"shown": "38",
+"server": 38.0,
+"right": true,
+"unit": "Promoter-bound copies (max)",
+"basis": "Per cell"
+},
+{
+"page": "list of tfs",
+"kind": "Promoter-bound copies (max)",
+"where": "PHOSPHO-ARCA, row 3",
+"shown": "5",
+"server": 5.0,
+"right": true,
+"unit": "Promoter-bound copies (max)",
+"basis": "Per cell"
+},
+{
+"page": "list of tfs",
+"kind": "Promoter-bound copies (max)",
+"where": "EG12123-MONOMER, row 20",
+"shown": "12",
+"server": 12.0,
+"right": true,
+"unit": "Promoter-bound copies (max)",
+"basis": "Per cell"
+},
+{
+"page": "list of tfs",
+"kind": "Promoter-bound copies (max)",
+"where": "MONOMER0-160, row 12",
+"shown": "40",
+"server": 40.0,
+"right": true,
+"unit": "Promoter-bound copies (max)",
+"basis": "Per cell"
+},
+{
+"page": "list of tfs",
+"kind": "Promoter-bound copies (max)",
+"where": "CPLX0-7740, row 10",
+"shown": "76",
+"server": 76.0,
+"right": true,
+"unit": "Promoter-bound copies (max)",
+"basis": "Per cell"
+},
+{
+"page": "list of tfs",
+"kind": "Promoter-bound copies (max)",
+"where": "PC00010, row 2",
+"shown": "224",
+"server": 224.0,
+"right": true,
+"unit": "Promoter-bound copies (max)",
+"basis": "Per cell"
+},
+{
+"page": "list of tfs",
+"kind": "Promoter-bound copies (max)",
+"where": "FNR-4FE-4S-CPLX, row 8",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Promoter-bound copies (max)",
+"basis": "Per cell"
+},
+{
+"page": "list of tfs",
+"kind": "Promoter-bound copies (max)",
+"where": "CPLX-125, row 11",
+"shown": "30",
+"server": 30.0,
+"right": true,
+"unit": "Promoter-bound copies (max)",
+"basis": "Per cell"
+},
+{
+"page": "list of tfs",
+"kind": "Promoter-bound copies (max)",
+"where": "PUTA-CPLX, row 17",
+"shown": "4",
+"server": 4.0,
+"right": true,
+"unit": "Promoter-bound copies (max)",
+"basis": "Per cell"
+},
+{
+"page": "list of tfs",
+"kind": "Promoter-bound copies (max)",
+"where": "PC00027, row 6",
+"shown": "608",
+"server": 608.0,
+"right": true,
+"unit": "Promoter-bound copies (max)",
+"basis": "Per cell"
+},
+{
+"page": "list of tfs",
+"kind": "Promoter-bound copies (max)",
+"where": "PHOSPHO-DCUR, row 22",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Promoter-bound copies (max)",
+"basis": "Per cell"
+},
+{
+"page": "list of tfs",
+"kind": "Promoter-bound copies (max)",
+"where": "MONOMER0-162, row 13",
+"shown": "52",
+"server": 52.0,
+"right": true,
+"unit": "Promoter-bound copies (max)",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Initial count",
+"where": "unique:active_ribosome, row 1",
+"shown": "37.7k",
+"server": 37673,
+"right": true,
+"unit": "Initial count",
+"basis": "model build"
+},
+{
+"page": "list of unique",
+"kind": "Initial count",
+"where": "unique:chromosomal_segment, row 3",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Initial count",
+"basis": "model build"
+},
+{
+"page": "list of unique",
+"kind": "Initial count",
+"where": "unique:RNA, row 10",
+"shown": "9,591",
+"server": 9591,
+"right": true,
+"unit": "Initial count",
+"basis": "model build"
+},
+{
+"page": "list of unique",
+"kind": "Initial count",
+"where": "unique:oriC, row 8",
+"shown": "4",
+"server": 4,
+"right": true,
+"unit": "Initial count",
+"basis": "model build"
+},
+{
+"page": "list of unique",
+"kind": "Initial count",
+"where": "unique:gene, row 7",
+"shown": "12.1k",
+"server": 12105,
+"right": true,
+"unit": "Initial count",
+"basis": "model build"
+},
+{
+"page": "list of unique",
+"kind": "Initial count",
+"where": "unique:full_chromosome, row 6",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "Initial count",
+"basis": "model build"
+},
+{
+"page": "list of unique",
+"kind": "Initial count",
+"where": "unique:chromosome_domain, row 4",
+"shown": "7",
+"server": 7,
+"right": true,
+"unit": "Initial count",
+"basis": "model build"
+},
+{
+"page": "list of unique",
+"kind": "Initial count",
+"where": "unique:promoter, row 9",
+"shown": "8,736",
+"server": 8736,
+"right": true,
+"unit": "Initial count",
+"basis": "model build"
+},
+{
+"page": "list of unique",
+"kind": "Initial count",
+"where": "unique:active_replisome, row 0",
+"shown": "6",
+"server": 6,
+"right": true,
+"unit": "Initial count",
+"basis": "model build"
+},
+{
+"page": "list of unique",
+"kind": "Initial count",
+"where": "unique:DnaA_box, row 5",
+"shown": "876",
+"server": 876,
+"right": true,
+"unit": "Initial count",
+"basis": "model build"
+},
+{
+"page": "list of unique",
+"kind": "Initial count",
+"where": "unique:active_RNAP, row 2",
+"shown": "3,155",
+"server": 3155,
+"right": true,
+"unit": "Initial count",
+"basis": "model build"
+},
+{
+"page": "list of unique",
+"kind": "Start",
+"where": "unique:gene, row 7",
+"shown": "12.1k",
+"server": 12105,
+"right": true,
+"unit": "Start",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Start",
+"where": "unique:active_RNAP, row 2",
+"shown": "3,209",
+"server": 3209,
+"right": true,
+"unit": "Start",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Start",
+"where": "unique:active_replisome, row 0",
+"shown": "6",
+"server": 6,
+"right": true,
+"unit": "Start",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Start",
+"where": "unique:promoter, row 9",
+"shown": "8,736",
+"server": 8736,
+"right": true,
+"unit": "Start",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Start",
+"where": "unique:chromosome_domain, row 4",
+"shown": "7",
+"server": 7,
+"right": true,
+"unit": "Start",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Start",
+"where": "unique:chromosomal_segment, row 3",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Start",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Start",
+"where": "unique:oriC, row 8",
+"shown": "4",
+"server": 4,
+"right": true,
+"unit": "Start",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Start",
+"where": "unique:full_chromosome, row 6",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "Start",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Start",
+"where": "unique:DnaA_box, row 5",
+"shown": "876",
+"server": 876,
+"right": true,
+"unit": "Start",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Start",
+"where": "unique:active_ribosome, row 1",
+"shown": "38.9k",
+"server": 38905,
+"right": true,
+"unit": "Start",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Start",
+"where": "unique:RNA, row 10",
+"shown": "9,662",
+"server": 9662,
+"right": true,
+"unit": "Start",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "End",
+"where": "unique:DnaA_box, row 5",
+"shown": "1,638",
+"server": 1638,
+"right": true,
+"unit": "End",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "End",
+"where": "unique:active_replisome, row 0",
+"shown": "12",
+"server": 12,
+"right": true,
+"unit": "End",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "End",
+"where": "unique:full_chromosome, row 6",
+"shown": "2",
+"server": 2,
+"right": true,
+"unit": "End",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "End",
+"where": "unique:chromosome_domain, row 4",
+"shown": "15",
+"server": 15,
+"right": true,
+"unit": "End",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "End",
+"where": "unique:RNA, row 10",
+"shown": "21.9k",
+"server": 21941,
+"right": true,
+"unit": "End",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "End",
+"where": "unique:chromosomal_segment, row 3",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "End",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "End",
+"where": "unique:oriC, row 8",
+"shown": "8",
+"server": 8,
+"right": true,
+"unit": "End",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "End",
+"where": "unique:active_ribosome, row 1",
+"shown": "74.7k",
+"server": 74729,
+"right": true,
+"unit": "End",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "End",
+"where": "unique:active_RNAP, row 2",
+"shown": "4,720",
+"server": 4720,
+"right": true,
+"unit": "End",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "End",
+"where": "unique:promoter, row 9",
+"shown": "16.2k",
+"server": 16174,
+"right": true,
+"unit": "End",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "End",
+"where": "unique:gene, row 7",
+"shown": "22.5k",
+"server": 22472,
+"right": true,
+"unit": "End",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Min",
+"where": "unique:active_replisome, row 0",
+"shown": "4",
+"server": 4,
+"right": true,
+"unit": "Min",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Min",
+"where": "unique:chromosome_domain, row 4",
+"shown": "7",
+"server": 7,
+"right": true,
+"unit": "Min",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Min",
+"where": "unique:chromosomal_segment, row 3",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Min",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Min",
+"where": "unique:RNA, row 10",
+"shown": "9,662",
+"server": 9662,
+"right": true,
+"unit": "Min",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Min",
+"where": "unique:active_ribosome, row 1",
+"shown": "38.9k",
+"server": 38905,
+"right": true,
+"unit": "Min",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Min",
+"where": "unique:active_RNAP, row 2",
+"shown": "3,204",
+"server": 3204,
+"right": true,
+"unit": "Min",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Min",
+"where": "unique:gene, row 7",
+"shown": "12.1k",
+"server": 12105,
+"right": true,
+"unit": "Min",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Min",
+"where": "unique:full_chromosome, row 6",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "Min",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Min",
+"where": "unique:promoter, row 9",
+"shown": "8,736",
+"server": 8736,
+"right": true,
+"unit": "Min",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Min",
+"where": "unique:oriC, row 8",
+"shown": "4",
+"server": 4,
+"right": true,
+"unit": "Min",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Min",
+"where": "unique:DnaA_box, row 5",
+"shown": "876",
+"server": 876,
+"right": true,
+"unit": "Min",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Max",
+"where": "unique:active_replisome, row 0",
+"shown": "12",
+"server": 12,
+"right": true,
+"unit": "Max",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Max",
+"where": "unique:gene, row 7",
+"shown": "22.5k",
+"server": 22472,
+"right": true,
+"unit": "Max",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Max",
+"where": "unique:active_RNAP, row 2",
+"shown": "7,496",
+"server": 7496,
+"right": true,
+"unit": "Max",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Max",
+"where": "unique:promoter, row 9",
+"shown": "16.2k",
+"server": 16174,
+"right": true,
+"unit": "Max",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Max",
+"where": "unique:active_ribosome, row 1",
+"shown": "74.7k",
+"server": 74729,
+"right": true,
+"unit": "Max",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Max",
+"where": "unique:chromosome_domain, row 4",
+"shown": "15",
+"server": 15,
+"right": true,
+"unit": "Max",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Max",
+"where": "unique:oriC, row 8",
+"shown": "8",
+"server": 8,
+"right": true,
+"unit": "Max",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Max",
+"where": "unique:full_chromosome, row 6",
+"shown": "2",
+"server": 2,
+"right": true,
+"unit": "Max",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Max",
+"where": "unique:chromosomal_segment, row 3",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Max",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Max",
+"where": "unique:RNA, row 10",
+"shown": "22k",
+"server": 21965,
+"right": true,
+"unit": "Max",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Max",
+"where": "unique:DnaA_box, row 5",
+"shown": "1,638",
+"server": 1638,
+"right": true,
+"unit": "Max",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Created",
+"where": "unique:oriC, row 8",
+"shown": "4",
+"server": 4,
+"right": true,
+"unit": "Created",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Created",
+"where": "unique:gene, row 7",
+"shown": "20.7k",
+"server": 20734,
+"right": true,
+"unit": "Created",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Created",
+"where": "unique:full_chromosome, row 6",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "Created",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Created",
+"where": "unique:chromosomal_segment, row 3",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Created",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Created",
+"where": "unique:DnaA_box, row 5",
+"shown": "1,524",
+"server": 1524,
+"right": true,
+"unit": "Created",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Created",
+"where": "unique:promoter, row 9",
+"shown": "14.9k",
+"server": 14876,
+"right": true,
+"unit": "Created",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Created",
+"where": "unique:active_ribosome, row 1",
+"shown": "7.5M",
+"server": 7480005,
+"right": true,
+"unit": "Created",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Created",
+"where": "unique:RNA, row 10",
+"shown": "304k",
+"server": 303997,
+"right": true,
+"unit": "Created",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Created",
+"where": "unique:active_RNAP, row 2",
+"shown": "304k",
+"server": 303997,
+"right": true,
+"unit": "Created",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Created",
+"where": "unique:chromosome_domain, row 4",
+"shown": "8",
+"server": 8,
+"right": true,
+"unit": "Created",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Created",
+"where": "unique:active_replisome, row 0",
+"shown": "8",
+"server": 8,
+"right": true,
+"unit": "Created",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Removed",
+"where": "unique:active_replisome, row 0",
+"shown": "2",
+"server": 2,
+"right": true,
+"unit": "Removed",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Removed",
+"where": "unique:promoter, row 9",
+"shown": "7,438",
+"server": 7438,
+"right": true,
+"unit": "Removed",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Removed",
+"where": "unique:chromosomal_segment, row 3",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Removed",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Removed",
+"where": "unique:active_RNAP, row 2",
+"shown": "302k",
+"server": 302432,
+"right": true,
+"unit": "Removed",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Removed",
+"where": "unique:RNA, row 10",
+"shown": "292k",
+"server": 291647,
+"right": true,
+"unit": "Removed",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Removed",
+"where": "unique:active_ribosome, row 1",
+"shown": "7.4M",
+"server": 7442949,
+"right": true,
+"unit": "Removed",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Removed",
+"where": "unique:DnaA_box, row 5",
+"shown": "762",
+"server": 762,
+"right": true,
+"unit": "Removed",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Removed",
+"where": "unique:chromosome_domain, row 4",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Removed",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Removed",
+"where": "unique:gene, row 7",
+"shown": "10.4k",
+"server": 10367,
+"right": true,
+"unit": "Removed",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Removed",
+"where": "unique:full_chromosome, row 6",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Removed",
+"basis": "Per cell"
+},
+{
+"page": "list of unique",
+"kind": "Removed",
+"where": "unique:oriC, row 8",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Removed",
+"basis": "Per cell"
+}
+],
+"charts": [],
+"small": [],
+"nothing": [],
+"there": []
+}

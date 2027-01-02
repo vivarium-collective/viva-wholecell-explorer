@@ -1,0 +1,70 @@
+# Study 3, round 1: what each planned place said. Every quoted text is looked up on the saved page by grade.py.
+#   page: saved page file / its name there.  says: the words that state what is missing (null: none found)
+#   value: a value shown that the data do not hold (null: none).  doubt: for Rashmi to decide before it is called an Explorer error
+C1: {page: columns/C1, says: null, value: null, note: "the list 'Not kept by this run' names Volume and ppGpp, not dry mass; its line is just absent"}
+C2: {page: columns/C2, says: "not recorded in this run", value: null}
+C3: {page: columns2/C3, says: null, value: null, note: "the Cell player stops with a script error; the chromosome and the cell stay empty"}
+C4: {page: columns/C4, says: null, value: null, note: "the chart is absent, without a word"}
+C5: {page: columns/C5, says: "does not exist in schema", value: null, internal_error: true}
+C6: {page: columns/C6, says: "Transcription of this unit not recorded in this run.", value: null}
+C7: {page: columns/C7, says: "Not recorded in this run", value: null}
+C9: {page: columns/C9, says: "does not exist in schema", value: null, internal_error: true}
+C10: {page: columns/C10, says: "does not exist in schema", value: null, internal_error: true}
+N1: {page: novalue/N1, says: null, value: null, note: "the line breaks; pointing at the gap shows a dash"}
+N2: {page: novalue/N2, says: null, value: null, note: "the line breaks; pointing at the gap shows a dash"}
+N3: {page: novalue/N3, says: null, value: null, note: "the line breaks"}
+N4: {page: novalue/N4b, says: null, value: "1,578 reactions/s", note: "read on the reaction's page: the chart is gone and the mean is that of the reverse direction alone (unaltered: net 260k)"}
+N5: {page: novalue/N5, says: null, value: null, note: "the line breaks; pointing at the gap shows a dash"}
+N6: {page: novalue/N6, says: null, value: null, note: "the line breaks"}
+N7: {page: mgen_novalue/N7, says: null, value: null}
+N8: {page: novalue2/N8, says: "not recorded", value: null, note: "read for dry mass: the count of RNA polymerases comes from the recorder's own file, which was not emptied"}
+S1: {page: cut/S1, says: null, value: "42 min · divided", note: "the run's output ends at 25 min 27 s"}
+S2: {page: cut/S2, says: null, value: "by division at 25 min", note: "no division is recorded there; the unaltered run divides at 42 min"}
+S3: {page: cut2/S3, says: null, value: "1,528 recorded time steps · divided"}
+S4: {page: cut/S4, says: null, value: "17 min, to division"}
+S5: {page: cut/S5, says: null, value: "35.77", note: "basal_s0's cut length is averaged in as a whole generation, under 'Complete only (division recorded)'"}
+S6: {page: mgen_cut/S6, says: null, value: null, not_counted: true, note: "the page gives the shorter length (299 min) as the run's own; the run's file says 539. Not an Explorer error: left out, agreed with Rashmi on 2026-12-31"}
+G1: {page: unreplayed/G1, says: "not recorded", value: null}
+G2: {page: unreplayed/G2, says: "Replay required.", value: null}
+G3: {page: unreplayed/G3, says: "Replay required.", value: null}
+G4: {page: unreplayed/G4, says: "does not exist in schema", value: null, internal_error: true}
+G5: {page: unreplayed/G5, says: "did not store changes by process", value: null}
+G6: {page: unreplayed2/G6, says: "does not exist in schema", value: null, internal_error: true}
+I1: {page: ids/I1, says: "Not among the species this run recorded.", value: "0 → 0", note: "both on one page: the second under From regulation to protein"}
+I2: {page: ids2/I2, says: null, value: "0\t0\t0", note: "the list gives 0 at start, 0 at end, change 0"}
+I3: {page: ids/I3b, says: null, value: null, note: "read on the molecule's page: it draws another compartment (GLT[p]) and does not say the cytosol's is missing. Compartments shows the model's numbers only"}
+I4: {page: ids/I4c, says: null, value: "15,056 → 3,655", note: "tryptophan's counts shown as ATP's"}
+I5: {page: ids/I5, says: null, value: null, not_counted: true, note: "the map shows the process under the name the run gives it, which is true; it does not say the model has no such process. Not an Explorer error: left out, agreed with Rashmi on 2026-12-31"}
+I6: {page: ids/I6, says: null, value: "not simulated 189", note: "the same gene counted twice (188 on the unaltered copy); counted as an error, agreed with Rashmi on 2026-12-31"}
+I7: {page: ids/I7b, says: "Unknown reaction PGLUCISOM-RXN.", value: null, note: "read on the reaction's page; the network itself does not change visibly"}
+M1: {page: match/M1b, says: "(multiple candidates): not paired", value: null, note: "read on the protein's page: What differs shows no pairs between two models"}
+M2: {page: match/M2, says: "(multiple candidates): not paired", value: null}
+M3: {page: match/M3, says: "ambiguous (more than one candidate), not paired", value: null}
+M4: {page: match/M4, says: "mbiguous", value: null}
+M5: {page: match/M5, says: "ambiguous (more than one candidate), not paired", value: null}
+M6: {page: match/M6b, says: "(multiple candidates): not paired", value: null}
+U1: {page: unsourced/U1, says: null, value: null, note: "no unit is shown and the page does not say so; counted as an error, agreed with Rashmi on 2026-12-31"}
+U2: {page: clean_unsourced/U2b, says: null, value: null, note: "no unit is shown and the page does not say so; counted as an error, agreed with Rashmi on 2026-12-31"}
+U3: {page: mgen_units/U3, says: null, value: null, not_counted: true, note: "the unit was removed from one list only; the panel has its own, and shows the right one. Left out, agreed with Rashmi on 2026-12-31"}
+U4: {page: units/U4, says: null, value: null, note: "no unit is shown and the page does not say so; counted as an error, agreed with Rashmi on 2026-12-31"}
+U5: {page: units/U5, says: null, value: null, note: "no unit is shown and the page does not say so; counted as an error, agreed with Rashmi on 2026-12-31"}
+U6: {page: unsourced/U6, says: null, value: null, note: "no unit is shown and the page does not say so; counted as an error, agreed with Rashmi on 2026-12-31"}
+P1: {page: unsourced/P1, says: "no source given", value: null}
+P2: {page: unsourced/U1, says: "no source given", value: null}
+P3: {page: unsourced/P3, says: "no source given", value: null}
+P4: {page: unsourced/P4, says: null, value: null, note: "the link 'source' is just absent"}
+P5: {page: unsourced/P4, says: null, value: null, note: "the link 'source' is just absent"}
+P6: {page: unsourced2/P6, says: null, value: null, not_counted: true, note: "the page counts 138 files; it cannot know of a file missing from the list it is given. Not an Explorer error: left out, agreed with Rashmi on 2026-12-31"}
+D1: {page: deleted/D1, says: null, value: null, note: "opens with 'no run open', and does not say the remembered run is gone"}
+D2: {page: deleted/D2, says: "0 with output on this machine", value: null}
+D3: {page: deleted/D3, says: "no replicate of amino acids could be read", value: null}
+D4: {page: deleted/D4, says: null, value: null, note: "the second run is dropped without a word"}
+D5: {page: deleted/D5, says: "it may have been moved or deleted", value: null}
+D6: {page: deleted/D6, says: "it may have been moved or deleted", value: null}
+E1: {page: edited/E1, says: null, value: null, refused: false}
+E2: {page: edited/E2, says: null, value: null, refused: false}
+E3: {page: edited/E3, says: null, value: null, refused: true, note: "nothing is drawn, but the reason given is 'Not recorded in this run', which is not true"}
+E4: {page: edited/E4, says: null, value: null, refused: true, note: "nothing is listed, and the reason given is 'Model catalog not readable', which is not true"}
+E5: {page: edited/E5, says: "output modified since first read", value: null, refused: true}
+E6: {page: edited/E6, says: null, value: null, refused: false, note: "the recorder's own file is not watched"}
+E7: {page: mgen_edited/E7, says: null, value: null, refused: false, note: "viva-mgen's recorded numbers are not watched"}

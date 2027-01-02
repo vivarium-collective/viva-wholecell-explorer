@@ -1,0 +1,14 @@
+{
+ "id": "T202",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 540,
+ "failed": [
+  "tests.test_contributions::test_the_parts_add_up_to_the_difference_compared[A[c]-mean-um3]"
+ ],
+ "seconds": 20.4,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

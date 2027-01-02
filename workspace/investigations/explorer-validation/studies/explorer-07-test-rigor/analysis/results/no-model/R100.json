@@ -1,0 +1,14 @@
+{
+ "id": "R100",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 791,
+ "failed": [
+  "tests.test_player::test_free_copies_are_those_the_process_found_and_the_change_in_bound_ones_is_checked_against_them"
+ ],
+ "seconds": 23.7,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

@@ -1,0 +1,14 @@
+{
+ "id": "T863",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 367,
+ "failed": [
+  "tests.test_browser_run_lookup::test_where_the_active_rnaps_are_is_the_slice_mean_of_the_recorded_lists"
+ ],
+ "seconds": 20.1,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

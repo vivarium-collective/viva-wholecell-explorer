@@ -1,0 +1,149 @@
+{
+ "metabolites": {
+  "run columns": {
+   "start": "Start of run",
+   "end": "End of run",
+   "net": "Net change",
+   "made": "FBA production (molecules/s)",
+   "used": "FBA consumption (molecules/s)"
+  },
+  "paired": [
+   "start",
+   "end",
+   "net"
+  ],
+  "said in another unit": [
+   "FBA production (mmol/gDW/h)",
+   "FBA consumption (mmol/gDW/h)"
+  ],
+  "not paired though no unit named": [],
+  "why": null,
+  "said though the units are the same": []
+ },
+ "proteins": {
+  "run columns": {
+   "start": "Count at start",
+   "end": "at end",
+   "net": "Net change",
+   "initiations": "Initiations"
+  },
+  "paired": [
+   "start",
+   "end",
+   "net"
+  ],
+  "said in another unit": [],
+  "not paired though no unit named": [
+   "Initiations"
+  ],
+  "why": null,
+  "said though the units are the same": []
+ },
+ "complexes": {
+  "run columns": {
+   "start": "Start of run",
+   "end": "End of run",
+   "net": "Net change",
+   "limiting": "Limiting subunit (free copies at end)"
+  },
+  "paired": [
+   "start",
+   "end",
+   "net"
+  ],
+  "said in another unit": [],
+  "not paired though no unit named": [
+   "Limiting subunit (free copies at end)"
+  ],
+  "why": null,
+  "said though the units are the same": []
+ },
+ "tus": {
+  "run columns": {
+   "initiations": "Initiations",
+   "share": "Mean synthesis probability"
+  },
+  "paired": [],
+  "said in another unit": [],
+  "not paired though no unit named": [
+   "Initiations",
+   "Mean synthesis probability"
+  ],
+  "why": "other_none",
+  "said though the units are the same": []
+ },
+ "tfs": {
+  "run columns": {
+   "bound_mean": "Promoter-bound copies (mean)",
+   "bound_max": "Promoter-bound copies (max)"
+  },
+  "paired": [],
+  "said in another unit": [],
+  "not paired though no unit named": [
+   "Promoter-bound copies (mean)",
+   "Promoter-bound copies (max)"
+  ],
+  "why": "other_none",
+  "said though the units are the same": []
+ },
+ "reactions": {
+  "run columns": {
+   "rate": "Mean net flux (reactions/s)"
+  },
+  "paired": [],
+  "said in another unit": [
+   "Mean net flux (mmol/gDW/h)"
+  ],
+  "not paired though no unit named": [],
+  "why": "other_unit",
+  "said though the units are the same": []
+ },
+ "processes": {
+  "run columns": {
+   "made": "Molecules produced (run total)",
+   "used": "Molecules consumed (run total)",
+   "touched": "Species modified"
+  },
+  "paired": [
+   "made",
+   "used",
+   "touched"
+  ],
+  "said in another unit": [],
+  "not paired though no unit named": [],
+  "why": null,
+  "said though the units are the same": []
+ },
+ "unique": {
+  "run columns": {
+   "start": "Start",
+   "end": "End",
+   "lo": "Min",
+   "hi": "Max",
+   "created": "Created",
+   "removed": "Removed",
+   "by": "Created / removed by"
+  },
+  "paired": [],
+  "said in another unit": [],
+  "not paired though no unit named": [
+   "Start",
+   "End",
+   "Min",
+   "Max",
+   "Created",
+   "Removed",
+   "Created / removed by"
+  ],
+  "why": null,
+  "said though the units are the same": []
+ },
+ "parameters": {
+  "run columns": {},
+  "paired": [],
+  "said in another unit": [],
+  "not paired though no unit named": [],
+  "why": null,
+  "said though the units are the same": []
+ }
+}

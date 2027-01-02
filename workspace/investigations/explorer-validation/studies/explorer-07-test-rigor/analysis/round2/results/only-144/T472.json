@@ -1,0 +1,14 @@
+{
+ "id": "T472",
+ "stage": "only-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 32,
+ "failed": [
+  "tests.test_player::test_a_reactions_molecules_are_used_made_or_also_made"
+ ],
+ "seconds": 7.2,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

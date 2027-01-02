@@ -1,0 +1,120 @@
+{
+ "explorer_commit": "3329657",
+ "read again": {
+  "places": 18,
+  "gave a value": [],
+  "not stated": []
+ },
+ "fresh": {
+  "places": 5,
+  "gave a value": [],
+  "not stated": []
+ },
+ "count missing, production and consumption as undamaged": {
+  "I11": true,
+  "I15": true,
+  "I19": true,
+  "I20": true
+ },
+ "edited runs refused": [
+  "E17"
+ ],
+ "beside the limits": {
+  "new numbers": {
+   "means shown and equal to the file": 351,
+   "of": 351,
+   "metabolites equal to the network's own sums": 273,
+   "of metabolites": 273
+  },
+  "two runs side by side": {
+   "reactions": {
+    "says why the fluxes are not paired": true
+   },
+   "metabolites": {
+    "says why the fluxes are not paired": false
+   }
+  }
+ },
+ "spot check": {
+  "C1": {
+   "same statement": true,
+   "compared with": "study3r2",
+   "lines gone": [],
+   "lines new": []
+  },
+  "C12": {
+   "same statement": true,
+   "compared with": "study3r2",
+   "lines gone": [],
+   "lines new": []
+  },
+  "G1": {
+   "same statement": true,
+   "compared with": "study3r2",
+   "lines gone": [],
+   "lines new": []
+  },
+  "G2": {
+   "same statement": true,
+   "compared with": "after180",
+   "lines gone": [],
+   "lines new": []
+  },
+  "I12": {
+   "same statement": true,
+   "compared with": "after180",
+   "lines gone": [],
+   "lines new": []
+  },
+  "I14": {
+   "same statement": true,
+   "compared with": "after180",
+   "lines gone": [],
+   "lines new": []
+  },
+  "I17": {
+   "same statement": true,
+   "compared with": "study3r2",
+   "lines gone": [],
+   "lines new": []
+  },
+  "I3": {
+   "same statement": true,
+   "compared with": "study3r2",
+   "lines gone": [],
+   "lines new": []
+  },
+  "N11": {
+   "same statement": true,
+   "compared with": "study3r2",
+   "lines gone": [],
+   "lines new": []
+  },
+  "N7": {
+   "same statement": true,
+   "compared with": "after180",
+   "lines gone": [],
+   "lines new": []
+  }
+ },
+ "by each place's latest reading": {
+  "places": 137,
+  "read on 3329657": 23,
+  "spot-checked on 3329657": 10,
+  "no-value-from-a-defect": {
+   "limit": 0,
+   "found": 0
+  },
+  "defect-is-stated": {
+   "limit": "100%",
+   "stated": 137,
+   "of": 137,
+   "not stated": []
+  },
+  "edited-run-refused": {
+   "limit": "100%",
+   "refused": 15,
+   "of": 15
+  }
+ }
+}

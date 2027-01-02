@@ -1,0 +1,147 @@
+{
+ "altered": 20,
+ "found": 20,
+ "found_but_not_altered": [],
+ "values": [
+  {
+   "column": "bulk__count",
+   "time": 2178.0,
+   "molecule": "CPD-330[e]",
+   "was": 0,
+   "is": 1
+  },
+  {
+   "column": "bulk__count",
+   "time": 1732.0,
+   "molecule": "CPD-20974[c]",
+   "was": 0,
+   "is": 1
+  },
+  {
+   "column": "bulk__count",
+   "time": 1789.0,
+   "molecule": "DEOXYXYLULOSE-5P[e]",
+   "was": 0,
+   "is": 1
+  },
+  {
+   "column": "bulk__count",
+   "time": 2037.0,
+   "molecule": "CPLX0-7698[c]",
+   "was": 19,
+   "is": 20
+  },
+  {
+   "column": "bulk__count",
+   "time": 933.0,
+   "molecule": "RHAMNULOSE-1P[e]",
+   "was": 0,
+   "is": 1
+  },
+  {
+   "column": "bulk__count",
+   "time": 710.0,
+   "molecule": "ABC-61-CPLX[i]",
+   "was": 18,
+   "is": 19
+  },
+  {
+   "column": "bulk__count",
+   "time": 318.0,
+   "molecule": "CYS[c]",
+   "was": 16223,
+   "is": 16224
+  },
+  {
+   "column": "bulk__count",
+   "time": 2523.0,
+   "molecule": "UDPGLUCEPIM-CPLX[c]",
+   "was": 93,
+   "is": 94
+  },
+  {
+   "column": "bulk__count",
+   "time": 1950.0,
+   "molecule": "CPLX0-7627[m]",
+   "was": 384,
+   "is": 385
+  },
+  {
+   "column": "bulk__count",
+   "time": 1900.0,
+   "molecule": "FRUCTOSE-16-DIPHOSPHATE[c]",
+   "was": 6674290,
+   "is": 6674291
+  },
+  {
+   "column": "listeners__replication_data__critical_mass_per_oriC",
+   "time": 2147.0,
+   "molecule": null,
+   "was": 0.5114968472996116,
+   "is": 0.5120083441469112
+  },
+  {
+   "column": "listeners__growth_limits__ribosome_conc",
+   "time": 581.0,
+   "molecule": null,
+   "was": 21.999183282999034,
+   "is": 22.02118246628203
+  },
+  {
+   "column": "listeners__mass__membrane_mass",
+   "time": 1056.0,
+   "molecule": null,
+   "was": 9.449983841603196,
+   "is": 9.459433825444798
+  },
+  {
+   "column": "listeners__mass__smallMolecule_mass",
+   "time": 1564.0,
+   "molecule": null,
+   "was": 190.53540182509613,
+   "is": 190.72593722692122
+  },
+  {
+   "column": "listeners__growth_limits__ppgpp_conc",
+   "time": 246.0,
+   "molecule": null,
+   "was": 26.441141377970418,
+   "is": 26.467582519348387
+  },
+  {
+   "column": "listeners__ribosome_data__rRNA5S_init_prob",
+   "time": 2461.0,
+   "molecule": null,
+   "was": 0.21568627450980393,
+   "is": 0.2159019607843137
+  },
+  {
+   "column": "listeners__mass__tRna_mass",
+   "time": 2480.0,
+   "molecule": null,
+   "was": 12.860656856737105,
+   "is": 12.873517513593841
+  },
+  {
+   "column": "listeners__mass__cell_mass",
+   "time": 1464.0,
+   "molecule": null,
+   "was": 1758.8579052799475,
+   "is": 1760.6167631852272
+  },
+  {
+   "column": "listeners__mass__growth",
+   "time": 2158.0,
+   "molecule": null,
+   "was": 0.11293900171631321,
+   "is": 0.11305194071802951
+  },
+  {
+   "column": "listeners__mass__inner_membrane_mass",
+   "time": 894.0,
+   "molecule": null,
+   "was": 15.4246006654916,
+   "is": 15.44002526615709
+  }
+ ]
+}

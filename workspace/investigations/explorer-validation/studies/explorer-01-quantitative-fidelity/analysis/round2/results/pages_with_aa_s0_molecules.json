@@ -1,0 +1,4623 @@
+{
+"run": "with_aa_s0",
+"model": "v2ecoli",
+"part": "molecules",
+"stopped": null,
+"values": [
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, initial",
+"where": "ATP[c]",
+"shown": "14,772,200",
+"server": 14772200,
+"right": true,
+"unit": "count per cell",
+"basis": "ATP[c] · initial → final: 14,772,200 → 28,733,953 (net +13,961,753). 15M 20M 25M 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process, c"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, final",
+"where": "ATP[c]",
+"shown": "28,733,953",
+"server": 28733953,
+"right": true,
+"unit": "count per cell",
+"basis": "ATP[c] · initial → final: 14,772,200 → 28,733,953 (net +13,961,753). 15M 20M 25M 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process, c"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, net",
+"where": "ATP[c]",
+"shown": "+13,961,753",
+"server": 13961753,
+"right": true,
+"unit": "count per cell",
+"basis": "ATP[c] · initial → final: 14,772,200 → 28,733,953 (net +13,961,753). 15M 20M 25M 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process, c"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "chart, pointing at it",
+"where": "ATP[c] count, 1013 s",
+"shown": "25,709,993",
+"server": 25709993,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 25,709,993 molecules t = 16.9 min"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, initial",
+"where": "SIROHEME[c]",
+"shown": "135,667",
+"server": 135667,
+"right": true,
+"unit": "count per cell",
+"basis": "SIROHEME[c] · initial → final: 135,667 → 273,002 (net +137,335). 150k 200k 250k 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, final",
+"where": "SIROHEME[c]",
+"shown": "273,002",
+"server": 273002,
+"right": true,
+"unit": "count per cell",
+"basis": "SIROHEME[c] · initial → final: 135,667 → 273,002 (net +137,335). 150k 200k 250k 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, net",
+"where": "SIROHEME[c]",
+"shown": "+137,335",
+"server": 137335,
+"right": true,
+"unit": "count per cell",
+"basis": "SIROHEME[c] · initial → final: 135,667 → 273,002 (net +137,335). 150k 200k 250k 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "chart, pointing at it",
+"where": "SIROHEME[c] count, 856 s",
+"shown": "228,449",
+"server": 228449,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 228,449 molecules t = 14.3 min"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, initial",
+"where": "P-AMINO-BENZOATE[c]",
+"shown": "12,271",
+"server": 12271,
+"right": true,
+"unit": "count per cell",
+"basis": "P-AMINO-BENZOATE[c] · initial → final: 12,271 → 23,870 (net +11,599). 15k 20k 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process, cumul"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, final",
+"where": "P-AMINO-BENZOATE[c]",
+"shown": "23,870",
+"server": 23870,
+"right": true,
+"unit": "count per cell",
+"basis": "P-AMINO-BENZOATE[c] · initial → final: 12,271 → 23,870 (net +11,599). 15k 20k 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process, cumul"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, net",
+"where": "P-AMINO-BENZOATE[c]",
+"shown": "+11,599",
+"server": 11599,
+"right": true,
+"unit": "count per cell",
+"basis": "P-AMINO-BENZOATE[c] · initial → final: 12,271 → 23,870 (net +11,599). 15k 20k 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process, cumul"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "chart, pointing at it",
+"where": "P-AMINO-BENZOATE[c] count, 453 s",
+"shown": "16,455",
+"server": 16455,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 16,455 molecules t = 7.5 min"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, initial",
+"where": "FUM[c]",
+"shown": "1,148,948",
+"server": 1148948,
+"right": true,
+"unit": "count per cell",
+"basis": "FUM[c] · initial → final: 1,148,948 → 2,234,864 (net +1,085,916). 1.5M 2.0M 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process, cum"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, final",
+"where": "FUM[c]",
+"shown": "2,234,864",
+"server": 2234864,
+"right": true,
+"unit": "count per cell",
+"basis": "FUM[c] · initial → final: 1,148,948 → 2,234,864 (net +1,085,916). 1.5M 2.0M 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process, cum"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, net",
+"where": "FUM[c]",
+"shown": "+1,085,916",
+"server": 1085916,
+"right": true,
+"unit": "count per cell",
+"basis": "FUM[c] · initial → final: 1,148,948 → 2,234,864 (net +1,085,916). 1.5M 2.0M 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process, cum"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "chart, pointing at it",
+"where": "FUM[c] count, 186 s",
+"shown": "1,346,773",
+"server": 1346773,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 1,346,773 molecules t = 3.1 min"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, initial",
+"where": "DEOXYGUANOSINE[c]",
+"shown": "800",
+"server": 800,
+"right": true,
+"unit": "count per cell",
+"basis": "DEOXYGUANOSINE[c] · initial → final: 800 → 1,558 (net +758). 1,000 1,250 1,500 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per proc"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, final",
+"where": "DEOXYGUANOSINE[c]",
+"shown": "1,558",
+"server": 1558,
+"right": true,
+"unit": "count per cell",
+"basis": "DEOXYGUANOSINE[c] · initial → final: 800 → 1,558 (net +758). 1,000 1,250 1,500 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per proc"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, net",
+"where": "DEOXYGUANOSINE[c]",
+"shown": "+758",
+"server": 758,
+"right": true,
+"unit": "count per cell",
+"basis": "DEOXYGUANOSINE[c] · initial → final: 800 → 1,558 (net +758). 1,000 1,250 1,500 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per proc"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "chart, pointing at it",
+"where": "DEOXYGUANOSINE[c] count, 711 s",
+"shown": "1,215",
+"server": 1215,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 1,215 molecules t = 11.8 min"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, initial",
+"where": "PRPP[c]",
+"shown": "395,766",
+"server": 395766,
+"right": true,
+"unit": "count per cell",
+"basis": "PRPP[c] · initial → final: 395,766 → 769,819 (net +374,053). 400k 600k 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process, cum"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, final",
+"where": "PRPP[c]",
+"shown": "769,819",
+"server": 769819,
+"right": true,
+"unit": "count per cell",
+"basis": "PRPP[c] · initial → final: 395,766 → 769,819 (net +374,053). 400k 600k 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process, cum"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, net",
+"where": "PRPP[c]",
+"shown": "+374,053",
+"server": 374053,
+"right": true,
+"unit": "count per cell",
+"basis": "PRPP[c] · initial → final: 395,766 → 769,819 (net +374,053). 400k 600k 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process, cum"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "chart, pointing at it",
+"where": "PRPP[c] count, 869 s",
+"shown": "645,549",
+"server": 645549,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 645,549 molecules t = 14.5 min"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "count, initial",
+"where": "CRR-MONOMER[c]",
+"shown": "21,899",
+"server": 21899,
+"right": true,
+"unit": "count per cell",
+"basis": "CRR-MONOMER[c] · initial → final: 21,899 → 32,824 (net +10,925). 25k 30k 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process, cumul"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "count, final",
+"where": "CRR-MONOMER[c]",
+"shown": "32,824",
+"server": 32824,
+"right": true,
+"unit": "count per cell",
+"basis": "CRR-MONOMER[c] · initial → final: 21,899 → 32,824 (net +10,925). 25k 30k 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process, cumul"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "count, net",
+"where": "CRR-MONOMER[c]",
+"shown": "+10,925",
+"server": 10925,
+"right": true,
+"unit": "count per cell",
+"basis": "CRR-MONOMER[c] · initial → final: 21,899 → 32,824 (net +10,925). 25k 30k 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process, cumul"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, used",
+"where": "CRR-MONOMER, agents/0/ecoli-polypeptide-elongation_evolver",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, made",
+"where": "CRR-MONOMER, agents/0/ecoli-polypeptide-elongation_evolver",
+"shown": "14,524",
+"server": 14524,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, net",
+"where": "CRR-MONOMER, agents/0/ecoli-polypeptide-elongation_evolver",
+"shown": "+14,524",
+"server": 14524,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, used",
+"where": "CRR-MONOMER, agents/0/ecoli-complexation",
+"shown": "3,011",
+"server": 3011,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, made",
+"where": "CRR-MONOMER, agents/0/ecoli-complexation",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, net",
+"where": "CRR-MONOMER, agents/0/ecoli-complexation",
+"shown": "−3,011",
+"server": -3011,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, used",
+"where": "CRR-MONOMER, agents/0/ecoli-protein-degradation",
+"shown": "588",
+"server": 588,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, made",
+"where": "CRR-MONOMER, agents/0/ecoli-protein-degradation",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, net",
+"where": "CRR-MONOMER, agents/0/ecoli-protein-degradation",
+"shown": "−588",
+"server": -588,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "chart, pointing at it",
+"where": "CRR-MONOMER[c] count, 349 s",
+"shown": "23,330",
+"server": 23330,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 23,330 molecules t = 5.8 min"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "count, initial",
+"where": "EG10915-MONOMER[c]",
+"shown": "15,296",
+"server": 15296,
+"right": true,
+"unit": "count per cell",
+"basis": "EG10915-MONOMER[c] · initial → final: 15,296 → 9,939 (net −5,357). Free monomer only. Of the 99,777 copies at the end, 89,838 are in complexes: 74,729 active ribosome, 15,109 30S ribosomal subunit. Total (free + complexed): s"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "count, final",
+"where": "EG10915-MONOMER[c]",
+"shown": "9,939",
+"server": 9939,
+"right": true,
+"unit": "count per cell",
+"basis": "EG10915-MONOMER[c] · initial → final: 15,296 → 9,939 (net −5,357). Free monomer only. Of the 99,777 copies at the end, 89,838 are in complexes: 74,729 active ribosome, 15,109 30S ribosomal subunit. Total (free + complexed): s"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "count, net",
+"where": "EG10915-MONOMER[c]",
+"shown": "−5,357",
+"server": -5357,
+"right": true,
+"unit": "count per cell",
+"basis": "EG10915-MONOMER[c] · initial → final: 15,296 → 9,939 (net −5,357). Free monomer only. Of the 99,777 copies at the end, 89,838 are in complexes: 74,729 active ribosome, 15,109 30S ribosomal subunit. Total (free + complexed): s"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, used",
+"where": "EG10915-MONOMER, agents/0/ecoli-complexation",
+"shown": "42,746",
+"server": 42746,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, made",
+"where": "EG10915-MONOMER, agents/0/ecoli-complexation",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, net",
+"where": "EG10915-MONOMER, agents/0/ecoli-complexation",
+"shown": "−42,746",
+"server": -42746,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, used",
+"where": "EG10915-MONOMER, agents/0/ecoli-polypeptide-elongation_evolver",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, made",
+"where": "EG10915-MONOMER, agents/0/ecoli-polypeptide-elongation_evolver",
+"shown": "37,651",
+"server": 37651,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, net",
+"where": "EG10915-MONOMER, agents/0/ecoli-polypeptide-elongation_evolver",
+"shown": "+37,651",
+"server": 37651,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, used",
+"where": "EG10915-MONOMER, agents/0/ecoli-protein-degradation",
+"shown": "262",
+"server": 262,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, made",
+"where": "EG10915-MONOMER, agents/0/ecoli-protein-degradation",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, net",
+"where": "EG10915-MONOMER, agents/0/ecoli-protein-degradation",
+"shown": "−262",
+"server": -262,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "chart, pointing at it",
+"where": "EG10915-MONOMER[c] count, 257 s",
+"shown": "12,414",
+"server": 12414,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 12,414 molecules t = 4.3 min"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "count, initial",
+"where": "ASNS-MONOMER[c]",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count per cell",
+"basis": "ASNS-MONOMER[c] · initial → final: 0 → 5 (net +5). Free monomer only. Of the 13,547 copies at the end, 13,542 are in a complex: 6,771 ASNS-CPLX (2 copies each). Total (free + complexed): see From regulation to"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "count, final",
+"where": "ASNS-MONOMER[c]",
+"shown": "5",
+"server": 5,
+"right": true,
+"unit": "count per cell",
+"basis": "ASNS-MONOMER[c] · initial → final: 0 → 5 (net +5). Free monomer only. Of the 13,547 copies at the end, 13,542 are in a complex: 6,771 ASNS-CPLX (2 copies each). Total (free + complexed): see From regulation to"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "count, net",
+"where": "ASNS-MONOMER[c]",
+"shown": "+5",
+"server": 5,
+"right": true,
+"unit": "count per cell",
+"basis": "ASNS-MONOMER[c] · initial → final: 0 → 5 (net +5). Free monomer only. Of the 13,547 copies at the end, 13,542 are in a complex: 6,771 ASNS-CPLX (2 copies each). Total (free + complexed): see From regulation to"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, used",
+"where": "ASNS-MONOMER, agents/0/ecoli-polypeptide-elongation_evolver",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, made",
+"where": "ASNS-MONOMER, agents/0/ecoli-polypeptide-elongation_evolver",
+"shown": "4,409",
+"server": 4409,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, net",
+"where": "ASNS-MONOMER, agents/0/ecoli-polypeptide-elongation_evolver",
+"shown": "+4,409",
+"server": 4409,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, used",
+"where": "ASNS-MONOMER, agents/0/ecoli-complexation",
+"shown": "4,404",
+"server": 4404,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, made",
+"where": "ASNS-MONOMER, agents/0/ecoli-complexation",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, net",
+"where": "ASNS-MONOMER, agents/0/ecoli-complexation",
+"shown": "−4,404",
+"server": -4404,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "chart, pointing at it",
+"where": "ASNS-MONOMER[c] count, 972 s",
+"shown": "3",
+"server": 3,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 3 molecules t = 16.2 min"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "count, initial",
+"where": "EG10416-MONOMER[c]",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "count per cell",
+"basis": "EG10416-MONOMER[c] · initial → final: 1 → 10 (net +9). Free monomer only. Of the 22,754 copies at the end, 22,744 are in a complex: 11,372 GrpE (2 copies each). Total (free + complexed): see From regulation to pro"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "count, final",
+"where": "EG10416-MONOMER[c]",
+"shown": "10",
+"server": 10,
+"right": true,
+"unit": "count per cell",
+"basis": "EG10416-MONOMER[c] · initial → final: 1 → 10 (net +9). Free monomer only. Of the 22,754 copies at the end, 22,744 are in a complex: 11,372 GrpE (2 copies each). Total (free + complexed): see From regulation to pro"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "count, net",
+"where": "EG10416-MONOMER[c]",
+"shown": "+9",
+"server": 9,
+"right": true,
+"unit": "count per cell",
+"basis": "EG10416-MONOMER[c] · initial → final: 1 → 10 (net +9). Free monomer only. Of the 22,754 copies at the end, 22,744 are in a complex: 11,372 GrpE (2 copies each). Total (free + complexed): see From regulation to pro"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, used",
+"where": "EG10416-MONOMER, agents/0/ecoli-polypeptide-elongation_evolver",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, made",
+"where": "EG10416-MONOMER, agents/0/ecoli-polypeptide-elongation_evolver",
+"shown": "9,677",
+"server": 9677,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, net",
+"where": "EG10416-MONOMER, agents/0/ecoli-polypeptide-elongation_evolver",
+"shown": "+9,677",
+"server": 9677,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, used",
+"where": "EG10416-MONOMER, agents/0/ecoli-complexation",
+"shown": "9,668",
+"server": 9668,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, made",
+"where": "EG10416-MONOMER, agents/0/ecoli-complexation",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, net",
+"where": "EG10416-MONOMER, agents/0/ecoli-complexation",
+"shown": "−9,668",
+"server": -9668,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "chart, pointing at it",
+"where": "EG10416-MONOMER[c] count, 1003 s",
+"shown": "5",
+"server": 5,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 5 molecules t = 16.7 min"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "count, initial",
+"where": "GDHA-MONOMER[c]",
+"shown": "5",
+"server": 5,
+"right": true,
+"unit": "count per cell",
+"basis": "GDHA-MONOMER[c] · initial → final: 5 → 6 (net +1). Free monomer only. Of the 23,592 copies at the end, 23,586 are in a complex: 3,931 glutamate dehydrogenase (6 copies each). Total (free + complexed): see From"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "count, final",
+"where": "GDHA-MONOMER[c]",
+"shown": "6",
+"server": 6,
+"right": true,
+"unit": "count per cell",
+"basis": "GDHA-MONOMER[c] · initial → final: 5 → 6 (net +1). Free monomer only. Of the 23,592 copies at the end, 23,586 are in a complex: 3,931 glutamate dehydrogenase (6 copies each). Total (free + complexed): see From"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "count, net",
+"where": "GDHA-MONOMER[c]",
+"shown": "+1",
+"server": 1,
+"right": true,
+"unit": "count per cell",
+"basis": "GDHA-MONOMER[c] · initial → final: 5 → 6 (net +1). Free monomer only. Of the 23,592 copies at the end, 23,586 are in a complex: 3,931 glutamate dehydrogenase (6 copies each). Total (free + complexed): see From"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, used",
+"where": "GDHA-MONOMER, agents/0/ecoli-polypeptide-elongation_evolver",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, made",
+"where": "GDHA-MONOMER, agents/0/ecoli-polypeptide-elongation_evolver",
+"shown": "9,237",
+"server": 9237,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, net",
+"where": "GDHA-MONOMER, agents/0/ecoli-polypeptide-elongation_evolver",
+"shown": "+9,237",
+"server": 9237,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, used",
+"where": "GDHA-MONOMER, agents/0/ecoli-complexation",
+"shown": "9,234",
+"server": 9234,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, made",
+"where": "GDHA-MONOMER, agents/0/ecoli-complexation",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, net",
+"where": "GDHA-MONOMER, agents/0/ecoli-complexation",
+"shown": "−9,234",
+"server": -9234,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, used",
+"where": "GDHA-MONOMER, agents/0/ecoli-protein-degradation",
+"shown": "2",
+"server": 2,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, made",
+"where": "GDHA-MONOMER, agents/0/ecoli-protein-degradation",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, net",
+"where": "GDHA-MONOMER, agents/0/ecoli-protein-degradation",
+"shown": "−2",
+"server": -2,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "chart, pointing at it",
+"where": "GDHA-MONOMER[c] count, 1154 s",
+"shown": "9",
+"server": 9,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 9 molecules t = 19.2 min"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "count, initial",
+"where": "EG10873-MONOMER[c]",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "count per cell",
+"basis": "EG10873-MONOMER[c] · initial → final: 1 → 180 (net +179). Free monomer only. Of the 379,088 copies at the end, 378,908 are in complexes: 74,729 active ribosome (4 copies each), 14,210 50S ribosomal subunit (4 copies"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "count, final",
+"where": "EG10873-MONOMER[c]",
+"shown": "180",
+"server": 180,
+"right": true,
+"unit": "count per cell",
+"basis": "EG10873-MONOMER[c] · initial → final: 1 → 180 (net +179). Free monomer only. Of the 379,088 copies at the end, 378,908 are in complexes: 74,729 active ribosome (4 copies each), 14,210 50S ribosomal subunit (4 copies"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "count, net",
+"where": "EG10873-MONOMER[c]",
+"shown": "+179",
+"server": 179,
+"right": true,
+"unit": "count per cell",
+"basis": "EG10873-MONOMER[c] · initial → final: 1 → 180 (net +179). Free monomer only. Of the 379,088 copies at the end, 378,908 are in complexes: 74,729 active ribosome (4 copies each), 14,210 50S ribosomal subunit (4 copies"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, used",
+"where": "EG10873-MONOMER, agents/0/ecoli-polypeptide-elongation_evolver",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, made",
+"where": "EG10873-MONOMER, agents/0/ecoli-polypeptide-elongation_evolver",
+"shown": "119,329",
+"server": 119329,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, net",
+"where": "EG10873-MONOMER, agents/0/ecoli-polypeptide-elongation_evolver",
+"shown": "+119,329",
+"server": 119329,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, used",
+"where": "EG10873-MONOMER, agents/0/ecoli-complexation",
+"shown": "119,148",
+"server": 119148,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, made",
+"where": "EG10873-MONOMER, agents/0/ecoli-complexation",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, net",
+"where": "EG10873-MONOMER, agents/0/ecoli-complexation",
+"shown": "−119,148",
+"server": -119148,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, used",
+"where": "EG10873-MONOMER, agents/0/ecoli-protein-degradation",
+"shown": "2",
+"server": 2,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, made",
+"where": "EG10873-MONOMER, agents/0/ecoli-protein-degradation",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "by process, net",
+"where": "EG10873-MONOMER, agents/0/ecoli-protein-degradation",
+"shown": "−2",
+"server": -2,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (proteins)",
+"kind": "chart, pointing at it",
+"where": "EG10873-MONOMER[c] count, 411 s",
+"shown": "66",
+"server": 66,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 66 molecules t = 6.8 min"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, initial",
+"where": "KDO-8PSYNTH-CPLX[c]",
+"shown": "934",
+"server": 934,
+"right": true,
+"unit": "count per cell",
+"basis": "KDO-8PSYNTH-CPLX[c] · initial → final: 934 → 2,234 (net +1,300). 1,000 1,500 2,000 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per proc"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, final",
+"where": "KDO-8PSYNTH-CPLX[c]",
+"shown": "2,234",
+"server": 2234,
+"right": true,
+"unit": "count per cell",
+"basis": "KDO-8PSYNTH-CPLX[c] · initial → final: 934 → 2,234 (net +1,300). 1,000 1,500 2,000 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per proc"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, net",
+"where": "KDO-8PSYNTH-CPLX[c]",
+"shown": "+1,300",
+"server": 1300,
+"right": true,
+"unit": "count per cell",
+"basis": "KDO-8PSYNTH-CPLX[c] · initial → final: 934 → 2,234 (net +1,300). 1,000 1,500 2,000 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per proc"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "by process, used",
+"where": "KDO-8PSYNTH-CPLX, agents/0/ecoli-complexation",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "by process, made",
+"where": "KDO-8PSYNTH-CPLX, agents/0/ecoli-complexation",
+"shown": "1,300",
+"server": 1300,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "by process, net",
+"where": "KDO-8PSYNTH-CPLX, agents/0/ecoli-complexation",
+"shown": "+1,300",
+"server": 1300,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "chart, pointing at it",
+"where": "KDO-8PSYNTH-CPLX[c] count, 354 s",
+"shown": "1,291",
+"server": 1291,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 1,291 molecules t = 5.9 min"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, initial",
+"where": "ASPCARBCAT-TRIMER[c]",
+"shown": "674",
+"server": 674,
+"right": true,
+"unit": "count per cell",
+"basis": "ASPCARBCAT-TRIMER[c] · initial → final: 674 → 1,284 (net +610). 800 1,000 1,200 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per proces"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, final",
+"where": "ASPCARBCAT-TRIMER[c]",
+"shown": "1,284",
+"server": 1284,
+"right": true,
+"unit": "count per cell",
+"basis": "ASPCARBCAT-TRIMER[c] · initial → final: 674 → 1,284 (net +610). 800 1,000 1,200 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per proces"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, net",
+"where": "ASPCARBCAT-TRIMER[c]",
+"shown": "+610",
+"server": 610,
+"right": true,
+"unit": "count per cell",
+"basis": "ASPCARBCAT-TRIMER[c] · initial → final: 674 → 1,284 (net +610). 800 1,000 1,200 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per proces"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "by process, used",
+"where": "ASPCARBCAT-TRIMER, agents/0/ecoli-complexation",
+"shown": "355",
+"server": 355,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "by process, made",
+"where": "ASPCARBCAT-TRIMER, agents/0/ecoli-complexation",
+"shown": "965",
+"server": 965,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "by process, net",
+"where": "ASPCARBCAT-TRIMER, agents/0/ecoli-complexation",
+"shown": "+610",
+"server": 610,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "chart, pointing at it",
+"where": "ASPCARBCAT-TRIMER[c] count, 706 s",
+"shown": "919",
+"server": 919,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 919 molecules t = 11.8 min"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, initial",
+"where": "CPLX0-7747[c]",
+"shown": "23,631",
+"server": 23631,
+"right": true,
+"unit": "count per cell",
+"basis": "CPLX0-7747[c] · initial → final: 23,631 → 47,627 (net +23,996). 30k 40k 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process, cumul"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, final",
+"where": "CPLX0-7747[c]",
+"shown": "47,627",
+"server": 47627,
+"right": true,
+"unit": "count per cell",
+"basis": "CPLX0-7747[c] · initial → final: 23,631 → 47,627 (net +23,996). 30k 40k 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process, cumul"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, net",
+"where": "CPLX0-7747[c]",
+"shown": "+23,996",
+"server": 23996,
+"right": true,
+"unit": "count per cell",
+"basis": "CPLX0-7747[c] · initial → final: 23,631 → 47,627 (net +23,996). 30k 40k 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process, cumul"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "by process, used",
+"where": "CPLX0-7747, agents/0/ecoli-complexation",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "by process, made",
+"where": "CPLX0-7747, agents/0/ecoli-complexation",
+"shown": "23,996",
+"server": 23996,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "by process, net",
+"where": "CPLX0-7747, agents/0/ecoli-complexation",
+"shown": "+23,996",
+"server": 23996,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "chart, pointing at it",
+"where": "CPLX0-7747[c] count, 704 s",
+"shown": "38,343",
+"server": 38343,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 38,343 molecules t = 11.7 min"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, initial",
+"where": "GLUTAMINESYN-OLIGOMER[c]",
+"shown": "978",
+"server": 978,
+"right": true,
+"unit": "count per cell",
+"basis": "GLUTAMINESYN-OLIGOMER[c] · initial → final: 978 → 1,533 (net +555). 1,000 1,200 1,400 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per proc"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, final",
+"where": "GLUTAMINESYN-OLIGOMER[c]",
+"shown": "1,533",
+"server": 1533,
+"right": true,
+"unit": "count per cell",
+"basis": "GLUTAMINESYN-OLIGOMER[c] · initial → final: 978 → 1,533 (net +555). 1,000 1,200 1,400 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per proc"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, net",
+"where": "GLUTAMINESYN-OLIGOMER[c]",
+"shown": "+555",
+"server": 555,
+"right": true,
+"unit": "count per cell",
+"basis": "GLUTAMINESYN-OLIGOMER[c] · initial → final: 978 → 1,533 (net +555). 1,000 1,200 1,400 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per proc"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "by process, used",
+"where": "GLUTAMINESYN-OLIGOMER, agents/0/ecoli-complexation",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "by process, made",
+"where": "GLUTAMINESYN-OLIGOMER, agents/0/ecoli-complexation",
+"shown": "555",
+"server": 555,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "by process, net",
+"where": "GLUTAMINESYN-OLIGOMER, agents/0/ecoli-complexation",
+"shown": "+555",
+"server": 555,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "chart, pointing at it",
+"where": "GLUTAMINESYN-OLIGOMER[c] count, 353 s",
+"shown": "1,061",
+"server": 1061,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 1,061 molecules t = 5.9 min"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, initial",
+"where": "ASP-SEMIALDEHYDE-DEHYDROGENASE-CPLX[c]",
+"shown": "9,843",
+"server": 9843,
+"right": true,
+"unit": "count per cell",
+"basis": "ASP-SEMIALDEHYDE-DEHYDROGENASE-CPLX[c] · initial → final: 9,843 → 14,131 (net +4,288). 10k 12k 14k 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process, c"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, final",
+"where": "ASP-SEMIALDEHYDE-DEHYDROGENASE-CPLX[c]",
+"shown": "14,131",
+"server": 14131,
+"right": true,
+"unit": "count per cell",
+"basis": "ASP-SEMIALDEHYDE-DEHYDROGENASE-CPLX[c] · initial → final: 9,843 → 14,131 (net +4,288). 10k 12k 14k 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process, c"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, net",
+"where": "ASP-SEMIALDEHYDE-DEHYDROGENASE-CPLX[c]",
+"shown": "+4,288",
+"server": 4288,
+"right": true,
+"unit": "count per cell",
+"basis": "ASP-SEMIALDEHYDE-DEHYDROGENASE-CPLX[c] · initial → final: 9,843 → 14,131 (net +4,288). 10k 12k 14k 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process, c"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "by process, used",
+"where": "ASP-SEMIALDEHYDE-DEHYDROGENASE-CPLX, agents/0/ecoli-complexation",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "by process, made",
+"where": "ASP-SEMIALDEHYDE-DEHYDROGENASE-CPLX, agents/0/ecoli-complexation",
+"shown": "4,288",
+"server": 4288,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "by process, net",
+"where": "ASP-SEMIALDEHYDE-DEHYDROGENASE-CPLX, agents/0/ecoli-complexation",
+"shown": "+4,288",
+"server": 4288,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "chart, pointing at it",
+"where": "ASP-SEMIALDEHYDE-DEHYDROGENASE-CPLX[c] count, 892 s",
+"shown": "12,049",
+"server": 12049,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 12,049 molecules t = 14.9 min"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, initial",
+"where": "CPLX0-7796APO[c]",
+"shown": "1,000",
+"server": 1000,
+"right": true,
+"unit": "count per cell",
+"basis": "CPLX0-7796APO[c] · initial → final: 1,000 → 1 (net −999). 0 500 1,000 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process, c"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, final",
+"where": "CPLX0-7796APO[c]",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "count per cell",
+"basis": "CPLX0-7796APO[c] · initial → final: 1,000 → 1 (net −999). 0 500 1,000 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process, c"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, net",
+"where": "CPLX0-7796APO[c]",
+"shown": "−999",
+"server": -999,
+"right": true,
+"unit": "count per cell",
+"basis": "CPLX0-7796APO[c] · initial → final: 1,000 → 1 (net −999). 0 500 1,000 0 5 10 15 20 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process, c"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "by process, used",
+"where": "CPLX0-7796APO, agents/0/ecoli-equilibrium",
+"shown": "1,617",
+"server": 1617,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "by process, made",
+"where": "CPLX0-7796APO, agents/0/ecoli-equilibrium",
+"shown": "34",
+"server": 34,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "by process, net",
+"where": "CPLX0-7796APO, agents/0/ecoli-equilibrium",
+"shown": "−1,583",
+"server": -1583,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "by process, used",
+"where": "CPLX0-7796APO, agents/0/ecoli-complexation",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "by process, made",
+"where": "CPLX0-7796APO, agents/0/ecoli-complexation",
+"shown": "584",
+"server": 584,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "by process, net",
+"where": "CPLX0-7796APO, agents/0/ecoli-complexation",
+"shown": "+584",
+"server": 584,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "chart, pointing at it",
+"where": "CPLX0-7796APO[c] count, 446 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 0 molecules t = 7.4 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "TU0-12867[c] transcripts: full-length, 846 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "",
+"basis": " | 0 t = 14.1 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "TU0-12867[c] transcripts: nascent, 798 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "",
+"basis": " | 0 t = 13.3 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "transcripts of this unit completed (cumulative), 762 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "",
+"basis": " | 0 t = 12.7 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "TU0-12917[c] transcripts: full-length, 632 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "",
+"basis": " | 0 t = 10.5 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "TU0-12917[c] transcripts: nascent, 541 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "",
+"basis": " | 0 t = 9.0 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "transcripts of this unit completed (cumulative), 953 s",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "",
+"basis": " | 1 t = 15.9 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "TU0-12895[c] transcripts: full-length, 282 s",
+"shown": "2",
+"server": 2,
+"right": true,
+"unit": "",
+"basis": " | 2 t = 4.7 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "TU0-12895[c] transcripts: nascent, 254 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "",
+"basis": " | 0 t = 4.2 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "transcripts of this unit completed (cumulative), 945 s",
+"shown": "4",
+"server": 4,
+"right": true,
+"unit": "",
+"basis": " | 4 t = 15.8 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "TU-8417[c] transcripts: full-length, 915 s",
+"shown": "2",
+"server": 2,
+"right": true,
+"unit": "",
+"basis": " | 2 t = 15.2 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "TU-8417[c] transcripts: nascent, 1108 s",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "",
+"basis": " | 1 t = 18.5 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "transcripts of this unit completed (cumulative), 430 s",
+"shown": "2",
+"server": 2,
+"right": true,
+"unit": "",
+"basis": " | 2 t = 7.2 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "TU0-1241[c] transcripts: full-length, 168 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "",
+"basis": " | 0 t = 2.8 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "TU0-1241[c] transcripts: nascent, 586 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "",
+"basis": " | 0 t = 9.8 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "transcripts of this unit completed (cumulative), 362 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "",
+"basis": " | 0 t = 6.0 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "TU0-12839[c] transcripts: full-length, 393 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "",
+"basis": " | 0 t = 6.5 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "TU0-12839[c] transcripts: nascent, 547 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "",
+"basis": " | 0 t = 9.1 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "transcripts of this unit completed (cumulative), 736 s",
+"shown": "2",
+"server": 2,
+"right": true,
+"unit": "",
+"basis": " | 2 t = 12.3 min"
+}
+],
+"charts": [
+{
+"page": "page of a molecule (metabolites)",
+"address": "id=ATP",
+"title": "ATP[c] count",
+"series": "ATP[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of ATP[c] over time",
+"points": 1264,
+"not_recorded": 0,
+"drawn": 1264,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050746005172712216,
+"axis_off": 0.0,
+"axis_labels": [
+"15M",
+"20M",
+"25M"
+]
+},
+{
+"page": "page of a molecule (metabolites)",
+"address": "id=SIROHEME",
+"title": "SIROHEME[c] count",
+"series": "SIROHEME[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of SIROHEME[c] over time",
+"points": 1264,
+"not_recorded": 0,
+"drawn": 1264,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012035094512157,
+"axis_off": 0.0,
+"axis_labels": [
+"150k",
+"200k",
+"250k"
+]
+},
+{
+"page": "page of a molecule (metabolites)",
+"address": "id=P-AMINO-BENZOATE",
+"title": "P-AMINO-BENZOATE[c] count",
+"series": "P-AMINO-BENZOATE[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of P-AMINO-BENZOATE[c] over time",
+"points": 1264,
+"not_recorded": 0,
+"drawn": 1264,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05124978538296432,
+"axis_off": 0.0,
+"axis_labels": [
+"15k",
+"20k"
+]
+},
+{
+"page": "page of a molecule (metabolites)",
+"address": "id=FUM",
+"title": "FUM[c] count",
+"series": "FUM[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of FUM[c] over time",
+"points": 1264,
+"not_recorded": 0,
+"drawn": 1264,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05070831074604598,
+"axis_off": 0.0,
+"axis_labels": [
+"1.5M",
+"2.0M"
+]
+},
+{
+"page": "page of a molecule (metabolites)",
+"address": "id=DEOXYGUANOSINE",
+"title": "DEOXYGUANOSINE[c] count",
+"series": "DEOXYGUANOSINE[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of DEOXYGUANOSINE[c] over time",
+"points": 1264,
+"not_recorded": 0,
+"drawn": 1264,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05049973521173001,
+"axis_off": 0.0010527056925866418,
+"axis_labels": [
+"1,000",
+"1,250",
+"1,500"
+]
+},
+{
+"page": "page of a molecule (metabolites)",
+"address": "id=PRPP",
+"title": "PRPP[c] count",
+"series": "PRPP[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of PRPP[c] over time",
+"points": 1264,
+"not_recorded": 0,
+"drawn": 1264,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05116359289067418,
+"axis_off": 0.0,
+"axis_labels": [
+"400k",
+"600k"
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=CRR-MONOMER",
+"title": "CRR-MONOMER[c] count",
+"series": "CRR-MONOMER[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of CRR-MONOMER[c] over time",
+"points": 1264,
+"not_recorded": 0,
+"drawn": 1264,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050948025898009064,
+"axis_off": 0.0,
+"axis_labels": [
+"25k",
+"30k"
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=EG10915-MONOMER",
+"title": "EG10915-MONOMER[c] count",
+"series": "EG10915-MONOMER[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of EG10915-MONOMER[c] over time",
+"points": 1264,
+"not_recorded": 0,
+"drawn": 1264,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05243084549590549,
+"axis_off": 0.0,
+"axis_labels": [
+"10k",
+"12k",
+"14k"
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=ASNS-MONOMER",
+"title": "ASNS-MONOMER[c] count",
+"series": "ASNS-MONOMER[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of ASNS-MONOMER[c] over time",
+"points": 1264,
+"not_recorded": 0,
+"drawn": 1264,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.06941542440122817,
+"axis_off": 0.025532020043016246,
+"axis_labels": [
+"0",
+"5",
+"10",
+"15"
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=EG10416-MONOMER",
+"title": "EG10416-MONOMER[c] count",
+"series": "EG10416-MONOMER[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of EG10416-MONOMER[c] over time",
+"points": 1264,
+"not_recorded": 0,
+"drawn": 1264,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.0499372047434008,
+"axis_off": 0.02192224282907773,
+"axis_labels": [
+"0",
+"10",
+"20"
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=GDHA-MONOMER",
+"title": "GDHA-MONOMER[c] count",
+"series": "GDHA-MONOMER[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of GDHA-MONOMER[c] over time",
+"points": 1264,
+"not_recorded": 0,
+"drawn": 1264,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.06322930806709337,
+"axis_off": 0.017409659671386635,
+"axis_labels": [
+"0",
+"10",
+"20",
+"30"
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=EG10873-MONOMER",
+"title": "EG10873-MONOMER[c] count",
+"series": "EG10873-MONOMER[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of EG10873-MONOMER[c] over time",
+"points": 1264,
+"not_recorded": 0,
+"drawn": 1264,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05077271509469483,
+"axis_off": 0.002477009721360446,
+"axis_labels": [
+"0",
+"100",
+"200"
+]
+},
+{
+"page": "page of a molecule (complexes)",
+"address": "id=KDO-8PSYNTH-CPLX",
+"title": "KDO-8PSYNTH-CPLX[c] count",
+"series": "KDO-8PSYNTH-CPLX[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of KDO-8PSYNTH-CPLX[c] over time",
+"points": 1264,
+"not_recorded": 0,
+"drawn": 1264,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05083076469577463,
+"axis_off": 0.0011934362876218074,
+"axis_labels": [
+"1,000",
+"1,500",
+"2,000"
+]
+},
+{
+"page": "page of a molecule (complexes)",
+"address": "id=ASPCARBCAT-TRIMER",
+"title": "ASPCARBCAT-TRIMER[c] count",
+"series": "ASPCARBCAT-TRIMER[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of ASPCARBCAT-TRIMER[c] over time",
+"points": 1264,
+"not_recorded": 0,
+"drawn": 1264,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.0501886656869317,
+"axis_off": 0.001049830485186476,
+"axis_labels": [
+"800",
+"1,000",
+"1,200"
+]
+},
+{
+"page": "page of a molecule (complexes)",
+"address": "id=CPLX0-7747",
+"title": "CPLX0-7747[c] count",
+"series": "CPLX0-7747[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of CPLX0-7747[c] over time",
+"points": 1264,
+"not_recorded": 0,
+"drawn": 1264,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05215320822745184,
+"axis_off": 0.0,
+"axis_labels": [
+"30k",
+"40k"
+]
+},
+{
+"page": "page of a molecule (complexes)",
+"address": "id=GLUTAMINESYN-OLIGOMER",
+"title": "GLUTAMINESYN-OLIGOMER[c] count",
+"series": "GLUTAMINESYN-OLIGOMER[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of GLUTAMINESYN-OLIGOMER[c] over time",
+"points": 1264,
+"not_recorded": 0,
+"drawn": 1264,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05399572114802709,
+"axis_off": 0.004632822748618537,
+"axis_labels": [
+"1,000",
+"1,200",
+"1,400"
+]
+},
+{
+"page": "page of a molecule (complexes)",
+"address": "id=ASP-SEMIALDEHYDE-DEHYDROGENASE-CPLX",
+"title": "ASP-SEMIALDEHYDE-DEHYDROGENASE-CPLX[c] count",
+"series": "ASP-SEMIALDEHYDE-DEHYDROGENASE-CPLX[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of ASP-SEMIALDEHYDE-DEHYDROGENASE-CPLX[c] over time",
+"points": 1264,
+"not_recorded": 0,
+"drawn": 1264,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.052692361855335434,
+"axis_off": 0.0,
+"axis_labels": [
+"10k",
+"12k",
+"14k"
+]
+},
+{
+"page": "page of a molecule (complexes)",
+"address": "id=CPLX0-7796APO",
+"title": "CPLX0-7796APO[c] count",
+"series": "CPLX0-7796APO[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of CPLX0-7796APO[c] over time",
+"points": 1264,
+"not_recorded": 0,
+"drawn": 1264,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.0499372047434008,
+"axis_off": 0.03885805900279138,
+"axis_labels": [
+"0",
+"500",
+"1,000"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12867",
+"title": "TU0-12867[c] transcripts: full-length",
+"series": "full-length",
+"unit": "",
+"axis": [],
+"aria": "TU0-12867[c] transcripts: full-length over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04992319083919483,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12867",
+"title": "TU0-12867[c] transcripts: nascent",
+"series": "nascent",
+"unit": "",
+"axis": [],
+"aria": "TU0-12867[c] transcripts: nascent over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04992319083919483,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12867",
+"title": "transcripts of this unit completed (cumulative)",
+"series": "cumulative transcripts completed",
+"unit": "",
+"axis": [],
+"aria": "transcripts of this unit completed (cumulative) over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04992319083919483,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12867",
+"title": "transcription events of this unit per minute: initiated",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050109272997332255,
+"axis_off": null,
+"axis_labels": [
+"0"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12867",
+"title": "transcription events of this unit per minute: initiated",
+"series": "initiated",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 1240.9666666666667,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 1.1368683772161603e-13,
+"axis_off": null,
+"axis_labels": [
+"0"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12867",
+"title": "transcription events of this unit per minute: completed",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050109272997332255,
+"axis_off": null,
+"axis_labels": [
+"0"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12867",
+"title": "transcription events of this unit per minute: completed",
+"series": "completed",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 1240.9666666666667,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 1.1368683772161603e-13,
+"axis_off": null,
+"axis_labels": [
+"0"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12867",
+"title": "gene copy number of this unit (bin mean)",
+"series": "each time step",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050109272997332255,
+"axis_off": 0.09999999999999432,
+"axis_labels": [
+"0",
+"2.5"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12867",
+"title": "gene copy number of this unit (bin mean)",
+"series": "copies",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 1240.9666666666667,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.018703612073242226,
+"axis_off": 0.09984166254328386,
+"axis_labels": [
+"0",
+"2.5"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12867",
+"title": "ribosomes on this unit's full-length transcripts",
+"series": "each time step",
+"unit": "",
+"axis": [],
+"aria": "ribosomes on this unit's full-length transcripts over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.049950379838321624,
+"axis_off": null,
+"axis_labels": [
+"-1",
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12867",
+"title": "ribosomes on this unit's full-length transcripts",
+"series": "ribosomes",
+"unit": "",
+"axis": [],
+"aria": "ribosomes on this unit's full-length transcripts over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 1240.9666666666667,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.03438918218023446,
+"axis_off": null,
+"axis_labels": [
+"-1",
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12917",
+"title": "TU0-12917[c] transcripts: full-length",
+"series": "full-length",
+"unit": "",
+"axis": [],
+"aria": "TU0-12917[c] transcripts: full-length over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04992319083919483,
+"axis_off": 0.01509433962266371,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12917",
+"title": "TU0-12917[c] transcripts: nascent",
+"series": "nascent",
+"unit": "",
+"axis": [],
+"aria": "TU0-12917[c] transcripts: nascent over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04992319083919483,
+"axis_off": 0.01509433962266371,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12917",
+"title": "transcripts of this unit completed (cumulative)",
+"series": "cumulative transcripts completed",
+"unit": "",
+"axis": [],
+"aria": "transcripts of this unit completed (cumulative) over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04992319083919483,
+"axis_off": 0.01886792452829411,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12917",
+"title": "transcription events of this unit per minute: initiated",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050109272997332255,
+"axis_off": null,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12917",
+"title": "transcription events of this unit per minute: initiated",
+"series": "initiated",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 1240.9666666666667,
+"in_reply": false,
+"multiple_of_reply": 2.8526148969889062,
+"off": 1.1368683772161603e-13,
+"axis_off": 0.011905660377365734,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12917",
+"title": "transcription events of this unit per minute: completed",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050109272997332255,
+"axis_off": null,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12917",
+"title": "transcription events of this unit per minute: completed",
+"series": "completed",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 1240.9666666666667,
+"in_reply": false,
+"multiple_of_reply": 2.8526148969889062,
+"off": 1.1368683772161603e-13,
+"axis_off": 0.011905660377344418,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12917",
+"title": "transcription events of this unit per minute: aborted (fork collision)",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: aborted (fork collision) over the run",
+"points": 1263,
+"not_recorded": 1,
+"drawn": 1262,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05011100332518481,
+"axis_off": null,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12917",
+"title": "transcription events of this unit per minute: aborted (fork collision)",
+"series": "aborted (fork collision)",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: aborted (fork collision) over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 1240.9666666666667,
+"in_reply": false,
+"multiple_of_reply": 2.8526148969889062,
+"off": 1.1368683772161603e-13,
+"axis_off": 0.011905660377344418,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12917",
+"title": "gene copy number of this unit (bin mean)",
+"series": "each time step",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050109272997332255,
+"axis_off": 0.09999999999999432,
+"axis_labels": [
+"0",
+"2.5"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12917",
+"title": "gene copy number of this unit (bin mean)",
+"series": "copies",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 1240.9666666666667,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.0322948947969266,
+"axis_off": 0.09737400097861837,
+"axis_labels": [
+"0",
+"2.5"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12917",
+"title": "ribosomes on this unit's full-length transcripts",
+"series": "each time step",
+"unit": "",
+"axis": [],
+"aria": "ribosomes on this unit's full-length transcripts over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.049950379838321624,
+"axis_off": 0.009108329249826852,
+"axis_labels": [
+"0",
+"2.5",
+"5",
+"7.5"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12917",
+"title": "ribosomes on this unit's full-length transcripts",
+"series": "ribosomes",
+"unit": "",
+"axis": [],
+"aria": "ribosomes on this unit's full-length transcripts over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 1240.9666666666667,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05080701674177135,
+"axis_off": 0.0015976018629260125,
+"axis_labels": [
+"0",
+"2.5",
+"5",
+"7.5"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12895",
+"title": "TU0-12895[c] transcripts: full-length",
+"series": "full-length",
+"unit": "",
+"axis": [],
+"aria": "TU0-12895[c] transcripts: full-length over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04992319083919483,
+"axis_off": 0.0150943396226495,
+"axis_labels": [
+"0",
+"2",
+"4"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12895",
+"title": "TU0-12895[c] transcripts: nascent",
+"series": "nascent",
+"unit": "",
+"axis": [],
+"aria": "TU0-12895[c] transcripts: nascent over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04992319083919483,
+"axis_off": 0.01509433962266371,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12895",
+"title": "transcripts of this unit completed (cumulative)",
+"series": "cumulative transcripts completed",
+"unit": "",
+"axis": [],
+"aria": "transcripts of this unit completed (cumulative) over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04992319083919483,
+"axis_off": 0.015094339622635289,
+"axis_labels": [
+"0",
+"2",
+"4"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12895",
+"title": "transcription events of this unit per minute: initiated",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050109272997332255,
+"axis_off": null,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12895",
+"title": "transcription events of this unit per minute: initiated",
+"series": "initiated",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 1240.9666666666667,
+"in_reply": false,
+"multiple_of_reply": 2.8526148969889062,
+"off": 1.1368683772161603e-13,
+"axis_off": 0.011905660377351523,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12895",
+"title": "transcription events of this unit per minute: completed",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050109272997332255,
+"axis_off": null,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12895",
+"title": "transcription events of this unit per minute: completed",
+"series": "completed",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 1240.9666666666667,
+"in_reply": false,
+"multiple_of_reply": 2.8526148969889062,
+"off": 1.1368683772161603e-13,
+"axis_off": 0.011905660377351523,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12895",
+"title": "gene copy number of this unit (bin mean)",
+"series": "each time step",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050109272997332255,
+"axis_off": 0.09999999999999432,
+"axis_labels": [
+"0",
+"2.5"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12895",
+"title": "gene copy number of this unit (bin mean)",
+"series": "copies",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 1240.9666666666667,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 1.1368683772161603e-13,
+"axis_off": 0.09999999999999432,
+"axis_labels": [
+"0",
+"2.5"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12895",
+"title": "ribosomes on this unit's full-length transcripts",
+"series": "each time step",
+"unit": "",
+"axis": [],
+"aria": "ribosomes on this unit's full-length transcripts over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.06225522649813087,
+"axis_off": 0.015599994937232964,
+"axis_labels": [
+"0",
+"5",
+"10"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12895",
+"title": "ribosomes on this unit's full-length transcripts",
+"series": "ribosomes",
+"unit": "",
+"axis": [],
+"aria": "ribosomes on this unit's full-length transcripts over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 1240.9666666666667,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.056819334661597054,
+"axis_off": 0.015367823332965713,
+"axis_labels": [
+"0",
+"5",
+"10"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU-8417",
+"title": "TU-8417[c] transcripts: full-length",
+"series": "full-length",
+"unit": "",
+"axis": [],
+"aria": "TU-8417[c] transcripts: full-length over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04992319083919483,
+"axis_off": 0.013153025452787404,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU-8417",
+"title": "TU-8417[c] transcripts: nascent",
+"series": "nascent",
+"unit": "",
+"axis": [],
+"aria": "TU-8417[c] transcripts: nascent over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04992319083919483,
+"axis_off": 0.0150943396226495,
+"axis_labels": [
+"0",
+"1",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU-8417",
+"title": "transcripts of this unit completed (cumulative)",
+"series": "cumulative transcripts completed",
+"unit": "",
+"axis": [],
+"aria": "transcripts of this unit completed (cumulative) over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04992319083919483,
+"axis_off": 0.02247287041333834,
+"axis_labels": [
+"0",
+"5"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU-8417",
+"title": "transcription events of this unit per minute: initiated",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050109272997332255,
+"axis_off": null,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU-8417",
+"title": "transcription events of this unit per minute: initiated",
+"series": "initiated",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 1240.9666666666667,
+"in_reply": false,
+"multiple_of_reply": 2.8526148969889062,
+"off": 1.1368683772161603e-13,
+"axis_off": 0.011905660377358629,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU-8417",
+"title": "transcription events of this unit per minute: completed",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050109272997332255,
+"axis_off": null,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU-8417",
+"title": "transcription events of this unit per minute: completed",
+"series": "completed",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 1240.9666666666667,
+"in_reply": false,
+"multiple_of_reply": 2.8526148969889062,
+"off": 1.1368683772161603e-13,
+"axis_off": 0.011905660377351523,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU-8417",
+"title": "transcription events of this unit per minute: aborted (fork collision)",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: aborted (fork collision) over the run",
+"points": 1263,
+"not_recorded": 1,
+"drawn": 1262,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05011100332518481,
+"axis_off": null,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU-8417",
+"title": "transcription events of this unit per minute: aborted (fork collision)",
+"series": "aborted (fork collision)",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: aborted (fork collision) over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 1240.9666666666667,
+"in_reply": false,
+"multiple_of_reply": 2.8526148969889062,
+"off": 1.1368683772161603e-13,
+"axis_off": 0.011905660377344418,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU-8417",
+"title": "gene copy number of this unit (bin mean)",
+"series": "each time step",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050109272997332255,
+"axis_off": 0.09999999999999432,
+"axis_labels": [
+"0",
+"5"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU-8417",
+"title": "gene copy number of this unit (bin mean)",
+"series": "copies",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 1240.9666666666667,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.013931880975075472,
+"axis_off": 0.09976283038706413,
+"axis_labels": [
+"0",
+"5"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU-8417",
+"title": "ribosomes on this unit's full-length transcripts",
+"series": "each time step",
+"unit": "",
+"axis": [],
+"aria": "ribosomes on this unit's full-length transcripts over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05435038639392786,
+"axis_off": 0.006237178846760116,
+"axis_labels": [
+"0",
+"5",
+"10",
+"15"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU-8417",
+"title": "ribosomes on this unit's full-length transcripts",
+"series": "ribosomes",
+"unit": "",
+"axis": [],
+"aria": "ribosomes on this unit's full-length transcripts over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 1240.9666666666667,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04671202786884976,
+"axis_off": 0.009055316793848078,
+"axis_labels": [
+"0",
+"5",
+"10",
+"15"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-1241",
+"title": "TU0-1241[c] transcripts: full-length",
+"series": "full-length",
+"unit": "",
+"axis": [],
+"aria": "TU0-1241[c] transcripts: full-length over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04992319083919483,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-1241",
+"title": "TU0-1241[c] transcripts: nascent",
+"series": "nascent",
+"unit": "",
+"axis": [],
+"aria": "TU0-1241[c] transcripts: nascent over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04992319083919483,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-1241",
+"title": "transcripts of this unit completed (cumulative)",
+"series": "cumulative transcripts completed",
+"unit": "",
+"axis": [],
+"aria": "transcripts of this unit completed (cumulative) over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04992319083919483,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-1241",
+"title": "transcription events of this unit per minute: initiated",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050109272997332255,
+"axis_off": null,
+"axis_labels": [
+"0"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-1241",
+"title": "transcription events of this unit per minute: initiated",
+"series": "initiated",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 1240.9666666666667,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 1.1368683772161603e-13,
+"axis_off": null,
+"axis_labels": [
+"0"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-1241",
+"title": "transcription events of this unit per minute: completed",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050109272997332255,
+"axis_off": null,
+"axis_labels": [
+"0"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-1241",
+"title": "transcription events of this unit per minute: completed",
+"series": "completed",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 1240.9666666666667,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 1.1368683772161603e-13,
+"axis_off": null,
+"axis_labels": [
+"0"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-1241",
+"title": "gene copy number of this unit (bin mean)",
+"series": "each time step",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050109272997332255,
+"axis_off": 0.09999999999999432,
+"axis_labels": [
+"0",
+"5"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-1241",
+"title": "gene copy number of this unit (bin mean)",
+"series": "copies",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 1240.9666666666667,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.02770915216170522,
+"axis_off": 0.10081414935429223,
+"axis_labels": [
+"0",
+"5"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-1241",
+"title": "ribosomes on this unit's full-length transcripts",
+"series": "each time step",
+"unit": "",
+"axis": [],
+"aria": "ribosomes on this unit's full-length transcripts over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.049950379838321624,
+"axis_off": null,
+"axis_labels": [
+"-1",
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-1241",
+"title": "ribosomes on this unit's full-length transcripts",
+"series": "ribosomes",
+"unit": "",
+"axis": [],
+"aria": "ribosomes on this unit's full-length transcripts over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 1240.9666666666667,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.03438918218023446,
+"axis_off": null,
+"axis_labels": [
+"-1",
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12839",
+"title": "TU0-12839[c] transcripts: full-length",
+"series": "full-length",
+"unit": "",
+"axis": [],
+"aria": "TU0-12839[c] transcripts: full-length over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04992319083919483,
+"axis_off": 0.0150943396226495,
+"axis_labels": [
+"0",
+"1",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12839",
+"title": "TU0-12839[c] transcripts: nascent",
+"series": "nascent",
+"unit": "",
+"axis": [],
+"aria": "TU0-12839[c] transcripts: nascent over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04992319083919483,
+"axis_off": 0.0150943396226495,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12839",
+"title": "transcripts of this unit completed (cumulative)",
+"series": "cumulative transcripts completed",
+"unit": "",
+"axis": [],
+"aria": "transcripts of this unit completed (cumulative) over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04992319083919483,
+"axis_off": 0.0188679245282799,
+"axis_labels": [
+"0",
+"1",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12839",
+"title": "transcription events of this unit per minute: initiated",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050109272997332255,
+"axis_off": null,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12839",
+"title": "transcription events of this unit per minute: initiated",
+"series": "initiated",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 1240.9666666666667,
+"in_reply": false,
+"multiple_of_reply": 2.8526148969889062,
+"off": 1.1368683772161603e-13,
+"axis_off": 0.011905660377365734,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12839",
+"title": "transcription events of this unit per minute: completed",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050109272997332255,
+"axis_off": null,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12839",
+"title": "transcription events of this unit per minute: completed",
+"series": "completed",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 1240.9666666666667,
+"in_reply": false,
+"multiple_of_reply": 2.8526148969889062,
+"off": 1.1368683772161603e-13,
+"axis_off": 0.011905660377365734,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12839",
+"title": "gene copy number of this unit (bin mean)",
+"series": "each time step",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050109272997332255,
+"axis_off": 0.09999999999999432,
+"axis_labels": [
+"0",
+"2.5"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12839",
+"title": "gene copy number of this unit (bin mean)",
+"series": "copies",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 1240.9666666666667,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.02755803156917125,
+"axis_off": 0.09636025998142372,
+"axis_labels": [
+"0",
+"2.5"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12839",
+"title": "ribosomes on this unit's full-length transcripts",
+"series": "each time step",
+"unit": "",
+"axis": [],
+"aria": "ribosomes on this unit's full-length transcripts over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.049950379838321624,
+"axis_off": 0.004404406850568421,
+"axis_labels": [
+"0",
+"5",
+"10"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12839",
+"title": "ribosomes on this unit's full-length transcripts",
+"series": "ribosomes",
+"unit": "",
+"axis": [],
+"aria": "ribosomes on this unit's full-length transcripts over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 1240.9666666666667,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04790488235538248,
+"axis_off": 0.0020251671413973327,
+"axis_labels": [
+"0",
+"5",
+"10"
+]
+}
+],
+"small": [
+{
+"page": "page of a molecule (proteins)",
+"address": "id=CRR-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "target synthesis probability over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nptsHI-crr\nTU0-45232[c]\ncrr\nptsH\nptsI\ngene copy number\n2–4\nbasal probability (ParCa)\n1.3×10⁻⁴\ntarget synthesis probability (mean)\n3.7×10",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05690223568281283
+},
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.0523224555500974
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=CRR-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "initiations in this time step over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nptsHI-crr\nTU0-45232[c]\ncrr\nptsH\nptsI\ngene copy number\n2–4\nbasal probability (ParCa)\n1.3×10⁻⁴\ntarget synthesis probability (mean)\n3.7×10",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.06523086269744738
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=CRR-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "target synthesis probability over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\ncrr\nTU0-4782[c]\ngene copy number\n2–4\nbasal probability (ParCa)\n3.4×10⁻⁶\ntarget synthesis probability (mean)\n8.9×10⁻⁶\nactual synthesis p",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05040795026275191
+},
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.051421488498458956
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=CRR-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "initiations in this time step over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\ncrr\nTU0-4782[c]\ngene copy number\n2–4\nbasal probability (ParCa)\n3.4×10⁻⁶\ntarget synthesis probability (mean)\n8.9×10⁻⁶\nactual synthesis p",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=CRR-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "mRNA count over the run",
+"near": "",
+"text": "ptsHI-crr mRNA\nfull transcript, 3 genes\ncount (mean)\n49\nfull-length · nascent\n43 · 5.6\nfraction of time at zero\n0%\nhalf-life\n4.7 min\nendoRNase Km\n134.2 µM\nsourc",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=CRR-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "mRNA count over the run",
+"near": "",
+"text": "crr mRNA\nfull transcript, one gene\ncount (mean)\n3.1\nfull-length · nascent\n3.0 · 0.073\nfraction of time at zero\n0%\nhalf-life\n91 min\nendoRNase Km\n2,620 µM\nsource\n",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.0527310188421124
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=CRR-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "mRNA count over the run",
+"near": "",
+"text": "mRNAs carrying crr\nptsHI-crr and crr, summed\ncount (mean)\n52\nfull-length · nascent\n46 · 5.7\nfraction of time at zero\n0%\ndegraded\n118\n(5.6 per min)\n0\n21 min",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.0529062087044494
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=CRR-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "protein count over the run",
+"near": "",
+"text": "PROTEIN\nEnzyme IIAGlc\nhalf-life\n583 min\nsource\ntranslation efficiency\n1.91\n(83rd percentile)\nsource\ntarget translation probability (mean)\n1.9×10⁻³\nactual transl",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.0504633033718207
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=EG10915-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "target synthesis probability over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nrpsP-rimM-trmD-rplS\nTU00351[c]\nrplS\nrpsP\ntrmD\nrimM\ngene copy number\n2–4\nbasal probability (ParCa)\n1.5×10⁻³\ntarget synthesis probability",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.050708810739370946
+},
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05096601887798746
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=EG10915-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "initiations in this time step over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nrpsP-rimM-trmD-rplS\nTU00351[c]\nrplS\nrpsP\ntrmD\nrimM\ngene copy number\n2–4\nbasal probability (ParCa)\n1.5×10⁻³\ntarget synthesis probability",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.07139509442653491
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=EG10915-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "mRNA count over the run",
+"near": "",
+"text": "rpsP-rimM-trmD-rplS mRNA\nfull transcript, 4 genes\ncount (mean)\n1.0e+2\nfull-length · nascent\n92 · 8.6\nfraction of time at zero\n0%\ndegraded\n216\n(10 per min)\nhalf-",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05239682588952732
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=EG10915-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "protein count over the run",
+"near": "",
+"text": "PROTEIN\nRpsP\nhalf-life\n10.0 h\nsource\ntranslation efficiency\n2.28\n(90th percentile)\nsource\ntarget translation probability (mean)\n4.8×10⁻³\nactual translation prob",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.050400363434635054
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=ASNS-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "target synthesis probability over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nasnS\nTU0-13093[c]\ngene copy number\n2–4\nbasal probability (ParCa)\n1.3×10⁻⁴\ntarget synthesis probability (mean)\n1.6×10⁻⁴\nactual synthesis",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05035348531637851
+},
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05247336022511284
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=ASNS-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "initiations in this time step over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nasnS\nTU0-13093[c]\ngene copy number\n2–4\nbasal probability (ParCa)\n1.3×10⁻⁴\ntarget synthesis probability (mean)\n1.6×10⁻⁴\nactual synthesis",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=ASNS-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "mRNA count over the run",
+"near": "",
+"text": "asnS mRNA\nfull transcript, one gene\ncount (mean)\n15\nfull-length · nascent\n14 · 1.3\nfraction of time at zero\n0%\ndegraded\n49\n(2.3 per min)\nhalf-life\n4.5 min\nendoR",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=ASNS-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "protein count over the run",
+"near": "",
+"text": "PROTEIN\nasparagine—tRNA ligase\nhalf-life\n62.3 h\nsource\ntranslation efficiency\n1.87\n(82nd percentile)\nsource\ntarget translation probability (mean)\n6.1×10⁻⁴\nactua",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.050513534115765424
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=EG10416-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "target synthesis probability over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\ngrpE\nTU00411[c]\ngene copy number\n2–4\nbasal probability (ParCa)\n0\ntarget synthesis probability (mean)\n3.1×10⁻⁴\nactual synthesis probabil",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05094327548685129
+},
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05074814502735592
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=EG10416-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "initiations in this time step over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\ngrpE\nTU00411[c]\ngene copy number\n2–4\nbasal probability (ParCa)\n0\ntarget synthesis probability (mean)\n3.1×10⁻⁴\nactual synthesis probabil",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=EG10416-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "mRNA count over the run",
+"near": "",
+"text": "grpE mRNA\nfull transcript, one gene\ncount (mean)\n24\nfull-length · nascent\n23 · 1.1\nfraction of time at zero\n0%\ndegraded\n125\n(5.9 per min)\nhalf-life\n2.2 min\nendo",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=EG10416-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "protein count over the run",
+"near": "",
+"text": "PROTEIN\nGrpE\nhalf-life\n83.3 h\nsource\ntranslation efficiency\n2.62\n(94th percentile)\nsource\ntarget translation probability (mean)\n1.3×10⁻³\nactual translation prob",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.050727180321537446
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=GDHA-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "target synthesis probability over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\ngdhA\nTU0-1201[c]\ngene copy number\n2\nbasal probability (ParCa)\n5.0×10⁻⁴\ntarget synthesis probability (mean)\n6.3×10⁻⁴\nactual synthesis pr",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05073058103663186
+},
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.053444302477522854
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=GDHA-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "initiations in this time step over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\ngdhA\nTU0-1201[c]\ngene copy number\n2\nbasal probability (ParCa)\n5.0×10⁻⁴\ntarget synthesis probability (mean)\n6.3×10⁻⁴\nactual synthesis pr",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.08406268643864934
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=GDHA-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "mRNA count over the run",
+"near": "",
+"text": "gdhA mRNA\nfull transcript, one gene\ncount (mean)\n41\nfull-length · nascent\n35 · 5.9\nfraction of time at zero\n0%\ndegraded\n309\n(15 per min)\nhalf-life\n1.9 min\nendoR",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=GDHA-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "protein count over the run",
+"near": "",
+"text": "PROTEIN\nglutamate dehydrogenase\nhalf-life\n484 min\nsource\ntranslation efficiency\n1.71\n(77th percentile)\nsource\ntarget translation probability (mean)\n1.5×10⁻³\nact",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05084393105221974
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=EG10873-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "target synthesis probability over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nrplKAJL-rpoBC\nTU0-6512[c]\nrplA\nrplJ\nrplK\nrplL\nrpoB\nrpoC\ngene copy number\n4–8\nbasal probability (ParCa)\n0\ntarget synthesis probability (",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+},
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=EG10873-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "target synthesis probability over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nrplL\nTU0-8464[c]\ngene copy number\n4–8\nbasal probability (ParCa)\n0\ntarget synthesis probability (mean)\n0\nactual synthesis probability (m",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+},
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=EG10873-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "target synthesis probability over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nrplJL-rpoBC\nTU00335[c]\nrplJ\nrplL\nrpoB\nrpoC\ngene copy number\n4–8\nbasal probability (ParCa)\n0\ntarget synthesis probability (mean)\n0\nactua",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+},
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=EG10873-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "target synthesis probability over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nrplKAJL\nrplKAJL[c]\nrplA\nrplJ\nrplK\nrplL\ngene copy number\n4–8\nbasal probability (ParCa)\n1.4×10⁻³\ntarget synthesis probability (mean)\n2.5×",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05087955023311963
+},
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.050778208178911655
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=EG10873-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "initiations in this time step over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nrplKAJL\nrplKAJL[c]\nrplA\nrplJ\nrplK\nrplL\ngene copy number\n4–8\nbasal probability (ParCa)\n1.4×10⁻³\ntarget synthesis probability (mean)\n2.5×",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=EG10873-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "target synthesis probability over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nrplJL\nrplJL[c]\nrplJ\nrplL\ngene copy number\n4–8\nbasal probability (ParCa)\n4.4×10⁻⁴\ntarget synthesis probability (mean)\n8.9×10⁻⁴\nactual sy",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.051411601870647416
+},
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.052388545033217326
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=EG10873-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "initiations in this time step over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nrplJL\nrplJL[c]\nrplJ\nrplL\ngene copy number\n4–8\nbasal probability (ParCa)\n4.4×10⁻⁴\ntarget synthesis probability (mean)\n8.9×10⁻⁴\nactual sy",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.0635564834000597
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=EG10873-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "mRNA count over the run",
+"near": "",
+"text": "rplKAJL mRNA\nfull transcript, 4 genes\ncount (mean)\n1.7e+2\nfull-length · nascent\n1.4e+2 · 29\nfraction of time at zero\n0%\nhalf-life\n2.9 min\nendoRNase Km\n82.7 µM\ns",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05252045575986841
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=EG10873-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "mRNA count over the run",
+"near": "",
+"text": "rplJL mRNA\nfull transcript, 2 genes\ncount (mean)\n1.1e+2\nfull-length · nascent\n1.0e+2 · 4.1\nfraction of time at zero\n0%\nhalf-life\n6.6 min\nendoRNase Km\n190.2 µM\ns",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05468259469838088
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=EG10873-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "mRNA count over the run",
+"near": "",
+"text": "mRNAs carrying rplL\nrplKAJL-rpoBC, rplL, rplJL-rpoBC, rplKAJL and rplJL, summed\ncount (mean)\n2.7e+2\nfull-length · nascent\n2.4e+2 · 33\nfraction of time at zero\n0",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05087039638894275
+}
+]
+},
+{
+"page": "page of a molecule (proteins)",
+"address": "id=EG10873-MONOMER",
+"points": 1265,
+"tiny": true,
+"says": "protein count over the run",
+"near": "",
+"text": "PROTEIN\nRplL\nhalf-life\n15.1 h\nsource\ntranslation efficiency\n2.96\n(96th percentile)\nsource\ntarget translation probability (mean)\n0.015\nactual translation probabi",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.050133255403905785
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12867",
+"points": 1265,
+"tiny": true,
+"says": "target synthesis probability over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nyagEF\nTU0-12867[c]\nyagE\nyagF\ngene copy number\n2–4\nbasal probability (ParCa)\n4.1×10⁻⁷\ntarget synthesis probability (mean)\n4.8×10⁻⁷\nactua",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.054904561178005906
+},
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05169923885350158
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12917",
+"points": 1265,
+"tiny": true,
+"says": "target synthesis probability over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nsbcDC\nTU0-12917[c]\nsbcC\nsbcD\ngene copy number\n2–4\nbasal probability (ParCa)\n4.2×10⁻⁶\ntarget synthesis probability (mean)\n4.6×10⁻⁶\nactua",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05062423952262307
+},
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05016465642045986
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12917",
+"points": 1265,
+"tiny": true,
+"says": "initiations in this time step over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nsbcDC\nTU0-12917[c]\nsbcC\nsbcD\ngene copy number\n2–4\nbasal probability (ParCa)\n4.2×10⁻⁶\ntarget synthesis probability (mean)\n4.6×10⁻⁶\nactua",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12917",
+"points": 1265,
+"tiny": true,
+"says": "mRNA count over the run",
+"near": "",
+"text": "sbcDC mRNA\nfull transcript, 2 genes\ncount (mean)\n0.56\nfull-length · nascent\n0.43 · 0.12\nfraction of time at zero\n44%\ndegraded\n0\n(0.0 per min)\nhalf-life\n4.7 min\n",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12895",
+"points": 1265,
+"tiny": true,
+"says": "target synthesis probability over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nyahK\nTU0-12895[c]\ngene copy number\n2–4\nbasal probability (ParCa)\n9.5×10⁻⁶\ntarget synthesis probability (mean)\n1.1×10⁻⁵\nactual synthesis",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05102850268447767
+},
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05276785177133991
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12895",
+"points": 1265,
+"tiny": true,
+"says": "initiations in this time step over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nyahK\nTU0-12895[c]\ngene copy number\n2–4\nbasal probability (ParCa)\n9.5×10⁻⁶\ntarget synthesis probability (mean)\n1.1×10⁻⁵\nactual synthesis",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12895",
+"points": 1265,
+"tiny": true,
+"says": "mRNA count over the run",
+"near": "",
+"text": "yahK mRNA\nfull transcript, one gene\ncount (mean)\n1.8\nfull-length · nascent\n1.7 · 0.075\nfraction of time at zero\n3%\ndegraded\n6\n(0.29 per min)\nhalf-life\n5.7 min\ne",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU-8417",
+"points": 1265,
+"tiny": true,
+"says": "target synthesis probability over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nyhjJ\nTU-8417[c]\ngene copy number\n4–8\nbasal probability (ParCa)\n2.9×10⁻⁵\ntarget synthesis probability (mean)\n1.1×10⁻⁵\nactual synthesis p",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.051153950041307183
+},
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05027568133001381
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU-8417",
+"points": 1265,
+"tiny": true,
+"says": "initiations in this time step over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nyhjJ\nTU-8417[c]\ngene copy number\n4–8\nbasal probability (ParCa)\n2.9×10⁻⁵\ntarget synthesis probability (mean)\n1.1×10⁻⁵\nactual synthesis p",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU-8417",
+"points": 1265,
+"tiny": true,
+"says": "mRNA count over the run",
+"near": "",
+"text": "yhjJ mRNA\nfull transcript, one gene\ncount (mean)\n1.1\nfull-length · nascent\n0.87 · 0.20\nfraction of time at zero\n37%\ndegraded\n9\n(0.43 per min)\nhalf-life\n1.5 min\n",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-1241",
+"points": 1265,
+"tiny": true,
+"says": "target synthesis probability over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nsugE\nTU0-1241[c]\ngene copy number\n4–8\nbasal probability (ParCa)\n4.9×10⁻⁶\ntarget synthesis probability (mean)\n6.1×10⁻⁶\nactual synthesis ",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.050602222065117886
+},
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.051070469451193645
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12839",
+"points": 1265,
+"tiny": true,
+"says": "target synthesis probability over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\ndkgB\nTU0-12839[c]\ngene copy number\n2–4\nbasal probability (ParCa)\n4.3×10⁻⁶\ntarget synthesis probability (mean)\n5.0×10⁻⁶\nactual synthesis",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.050860242698057334
+},
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.05307650309826073
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12839",
+"points": 1265,
+"tiny": true,
+"says": "initiations in this time step over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\ndkgB\nTU0-12839[c]\ngene copy number\n2–4\nbasal probability (ParCa)\n4.3×10⁻⁶\ntarget synthesis probability (mean)\n5.0×10⁻⁶\nactual synthesis",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-12839",
+"points": 1265,
+"tiny": true,
+"says": "mRNA count over the run",
+"near": "",
+"text": "dkgB mRNA\nfull transcript, one gene\ncount (mean)\n0.90\nfull-length · nascent\n0.87 · 0.025\nfraction of time at zero\n49%\ndegraded\n1\n(0.048 per min)\nhalf-life\n5.4 m",
+"lines": [
+{
+"drawn": 1263,
+"points": 1263,
+"not_recorded": 0,
+"off": 0.049949145707500975
+}
+]
+}
+],
+"nothing": [],
+"there": []
+}

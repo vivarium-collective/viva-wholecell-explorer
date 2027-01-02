@@ -1,0 +1,14 @@
+{
+ "id": "T242",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 584,
+ "failed": [
+  "tests.test_genome_page::test_what_has_no_place_is_counted_and_what_a_factor_does_is_the_models"
+ ],
+ "seconds": 23.9,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

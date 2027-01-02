@@ -1,0 +1,14 @@
+{
+ "id": "T450",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 817,
+ "failed": [
+  "tests.test_player::test_a_proteins_mrnas_are_counted_finished_and_being_made_over_the_units_with_its_gene"
+ ],
+ "seconds": 26.2,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

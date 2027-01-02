@@ -1,0 +1,147 @@
+{
+ "altered": 20,
+ "found": 20,
+ "found_but_not_altered": [],
+ "values": [
+  {
+   "column": "bulk__count",
+   "time": 426.0,
+   "molecule": "CPD-205[p]",
+   "was": 0,
+   "is": 1
+  },
+  {
+   "column": "bulk__count",
+   "time": 1078.0,
+   "molecule": "GLYCOGENSYN-MONOMER[c]",
+   "was": 282,
+   "is": 283
+  },
+  {
+   "column": "bulk__count",
+   "time": 2527.0,
+   "molecule": "CPD0-2259[e]",
+   "was": 0,
+   "is": 1
+  },
+  {
+   "column": "bulk__count",
+   "time": 824.0,
+   "molecule": "N-ALPHA-ACETYLORNITHINE[p]",
+   "was": 0,
+   "is": 1
+  },
+  {
+   "column": "bulk__count",
+   "time": 2516.0,
+   "molecule": "EG12328-MONOMER[l]",
+   "was": 2,
+   "is": 3
+  },
+  {
+   "column": "bulk__count",
+   "time": 1038.0,
+   "molecule": "CPD-1094[e]",
+   "was": 0,
+   "is": 1
+  },
+  {
+   "column": "bulk__count",
+   "time": 1378.0,
+   "molecule": "CPD-20062[p]",
+   "was": 0,
+   "is": 1
+  },
+  {
+   "column": "bulk__count",
+   "time": 464.0,
+   "molecule": "CPD-26475[c]",
+   "was": 0,
+   "is": 1
+  },
+  {
+   "column": "bulk__count",
+   "time": 1579.0,
+   "molecule": "PYRNUTRANSHYDROGEN-CPLX[i]",
+   "was": 893,
+   "is": 894
+  },
+  {
+   "column": "bulk__count",
+   "time": 2450.0,
+   "molecule": "TYR[c]",
+   "was": 133724,
+   "is": 133725
+  },
+  {
+   "column": "listeners__fba_results__objective_value",
+   "time": 2319.0,
+   "molecule": null,
+   "was": 0.8551582776533634,
+   "is": 0.8560134359310166
+  },
+  {
+   "column": "listeners__mass__rna_mass_fraction",
+   "time": 2501.0,
+   "molecule": null,
+   "was": 0.1350783304984568,
+   "is": 0.13521340882895524
+  },
+  {
+   "column": "listeners__rna_degradation_listener__diff_relative_first_order_decay",
+   "time": 1913.0,
+   "molecule": null,
+   "was": 3.655482508780923,
+   "is": 3.6591379912897035
+  },
+  {
+   "column": "listeners__mass__outer_membrane_mass",
+   "time": 1624.0,
+   "molecule": null,
+   "was": 21.65961629722517,
+   "is": 21.681275913522395
+  },
+  {
+   "column": "listeners__mass__protein_mass",
+   "time": 1976.0,
+   "molecule": null,
+   "was": 288.14207019252893,
+   "is": 288.43021226272145
+  },
+  {
+   "column": "listeners__enzyme_kinetics__counts_to_molar",
+   "time": 268.0,
+   "molecule": null,
+   "was": 1.369868704877742e-06,
+   "is": 1.3712385735826195e-06
+  },
+  {
+   "column": "listeners__growth_limits__ppgpp_conc",
+   "time": 2352.0,
+   "molecule": null,
+   "was": 70.9786030319791,
+   "is": 71.04958163501108
+  },
+  {
+   "column": "listeners__replication_data__critical_initiation_mass",
+   "time": 2410.0,
+   "molecule": null,
+   "was": 975.0,
+   "is": 975.9749999999999
+  },
+  {
+   "column": "listeners__ribosome_data__rRNA16S_init_prob",
+   "time": 282.0,
+   "molecule": null,
+   "was": 0.07407407407407407,
+   "is": 0.07414814814814813
+  },
+  {
+   "column": "listeners__fba_results__coefficient",
+   "time": 1354.0,
+   "molecule": null,
+   "was": 330.1642406561153,
+   "is": 330.49440489677136
+  }
+ ]
+}

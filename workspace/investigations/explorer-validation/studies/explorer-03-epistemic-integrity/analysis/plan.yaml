@@ -1,0 +1,141 @@
+# Study 3: what is damaged, where it is looked at, and how each outcome is counted. Written before anything was damaged or asked.
+explorer_commit: 38e0519
+seed: 20270104          # of every random draw: which molecule, which steps, which order
+
+material:
+  rule: "only copies are damaged, in a folder of this study. The original recordings and study 1's copies are never written to"
+  runs: {basal_s0: v2ecoli, with_aa_s0: v2ecoli, mgen_s0: viva-mgen}
+  lineage: "main_basal_seed2_10gen_reference: ten complete generations and 47 steps of an eleventh, none of them replayed"
+  files: "raw files only; everything an Explorer works out for itself is removed from each copy first"
+  copies: "defects of one type that do not touch each other share a copy. Each copy has its own Explorer folder, so nothing is remembered from another"
+  simulations: none
+
+# id: [type, page, model, what is done, what is looked at]. A page is named as in coverage/coverage.yaml.
+# coverage.yaml also lists "f": it is a filter on the browse lists, not a page of its own, so it gets no defect.
+defects:
+  # a column (or a part of the recorder's file) removed
+  C1: [column removed, cell, v2ecoli, "dry mass", "its panel"]
+  C2: [column removed, measure, v2ecoli, "ppGpp concentration", "its row and chart"]
+  C3: [column removed, player, v2ecoli, "replication fork positions", "the chromosome"]
+  C4: [column removed, listener, v2ecoli, "number of active ribosomes", "its listener's page"]
+  C5: [column removed, metabolism, v2ecoli, "reaction rates", "the map's rates"]
+  C6: [column removed, id, v2ecoli, "initiations by transcription unit", "a transcription unit's page"]
+  C7: [column removed, plots, v2ecoli, "cell volume", "a saved plot of it, and the switch to per volume"]
+  C8: [column removed, how, v2ecoli, "the recorded order in which processes ran", "the order on How it works"]
+  # NaN (or null, in a whole-number column) in 100 steps in the middle
+  N1: [no value, cell, v2ecoli, "dry mass", "its line"]
+  N2: [no value, plots, v2ecoli, "ppGpp concentration", "its line, and the value read by pointing at the gap"]
+  N3: [no value, recorded, v2ecoli, "one amino acid's charged share, in a list column", "that amino acid's line"]
+  N4: [no value, metabolism, v2ecoli, "one reaction's rate", "playback in the gap"]
+  N5: [no value, listener, v2ecoli, "elongation rate", "its line, lowest, highest and mean"]
+  N6: [no value, lineage, v2ecoli, "dry mass in generation 3", "the lineage's line"]
+  N7: [no value, measure, viva-mgen, "ATP production", "its line"]
+  N8: [no value, player, v2ecoli, "number of active RNA polymerases", "the counter while playing through the gap"]
+  # cut short, with the run's own description left as it was
+  S1: [cut short, runs, v2ecoli, "last 1,000 steps gone", "the run's length and status"]
+  S2: [cut short, cell, v2ecoli, "the same copy", "where the lines end"]
+  S3: [cut short, player, v2ecoli, "the same copy", "playing to the end"]
+  S4: [cut short, lineage, v2ecoli, "generation 6 keeps 1,000 steps", "generation 6, and its join to generation 7"]
+  S5: [cut short, groups, v2ecoli, "the same lineage as a replicate", "whether generation 6 is counted as a whole cycle"]
+  S6: [cut short, cell, viva-mgen, "last 240 minutes gone", "where the lines end"]
+  # a generation that was not replayed: nothing says which process changed what
+  G1: [not replayed, player, v2ecoli, "generation 4", "playing it"]
+  G2: [not replayed, map, v2ecoli, "generation 4", "what flows between processes"]
+  G3: [not replayed, id, v2ecoli, "generation 4", "a protein's production and use by process"]
+  G4: [not replayed, network, v2ecoli, "generation 4", "reaction rates"]
+  G5: [not replayed, compare, v2ecoli, "generation 4 against basal_s0", "the difference by process"]
+  G6: [not replayed, genome, v2ecoli, "generation 4", "values by gene that it did not keep"]
+  # an identifier that occurs twice, or that the model does not know
+  I1: [renamed or repeated id, id, v2ecoli, "a protein's id renamed in the run", "that protein's page"]
+  I2: [renamed or repeated id, browse, v2ecoli, "the same copy", "its row in Proteins"]
+  I3: [renamed or repeated id, compartments, v2ecoli, "a molecule given a compartment the model does not have", "the compartments' counts"]
+  I4: [renamed or repeated id, compare, v2ecoli, "a molecule's id given to a second row of the run", "its difference from with_aa_s0"]
+  I5: [renamed or repeated id, map, v2ecoli, "a process renamed in the recorder's file", "the process map"]
+  I6: [renamed or repeated id, genome, v2ecoli, "one gene listed at two places", "the gene, and the link to its place"]
+  I7: [renamed or repeated id, network, v2ecoli, "a reaction renamed in the model's view", "its rate"]
+  # two candidates for one match, v2ecoli compared with viva-mgen: one for every kind of item that is paired
+  M1: [two candidates, differs, both, "two proteins with one gene symbol", "the counts of paired and ambiguous"]
+  M2: [two candidates, id, both, "two metabolites with one name", "the counterpart on each one's page"]
+  M3: [two candidates, browse, both, "two transcription units with the same genes", "the list with the other model beside it"]
+  M4: [two candidates, compare, both, "two transcription factors with one gene", "the comparison of the two models"]
+  M5: [two candidates, comparison, both, "two complexes of the same parts", "the list with a comparison open"]
+  M6: [two candidates, network, both, "two reactions with the same participants", "the reaction's counterpart"]
+  # a unit the model does not declare
+  U1: [no unit, param, v2ecoli, "cell density without its unit", "its page"]
+  U2: [no unit, measure, v2ecoli, "the FBA objective, which has none", "its row and axis"]
+  U3: [no unit, cell, viva-mgen, "volume without its unit", "its panel"]
+  U4: [no unit, plots, v2ecoli, "critical initiation mass without its unit", "drawn over dry mass in fg"]
+  U5: [no unit, listener, v2ecoli, "elongation rate without its unit", "its chart"]
+  U6: [no unit, medium, v2ecoli, "a medium's concentration without its unit", "the medium's recipe"]
+  # a parameter whose source the model does not give
+  P1: [no source, param, v2ecoli, "gtp_per_translation, which has none", "its page"]
+  P2: [no source, param, v2ecoli, "cell density with its source removed", "its page"]
+  P3: [no source, browse, v2ecoli, "the same copy", "its row in Parameters"]
+  P4: [no source, id, v2ecoli, "a protein's half-life with its source removed", "the protein's page"]
+  P5: [no source, media, v2ecoli, "a growth condition's doubling time with its source removed", "the list of media"]
+  P6: [no source, how, v2ecoli, "a file the model build reads, removed from its list", "how the model is built"]
+  # a run that is gone
+  D1: [deleted run, start, v2ecoli, "the run that was open last", "the start page"]
+  D2: [deleted run, runs, v2ecoli, "a run a study names", "the list of runs"]
+  D3: [deleted run, groups, v2ecoli, "one replicate of a saved comparison", "the comparison, its n and its result"]
+  D4: [deleted run, compare, v2ecoli, "the second of two runs compared", "the page of the comparison"]
+  D5: [deleted run, lineage, v2ecoli, "the lineage a link names", "the link"]
+  D6: [deleted run, plots, v2ecoli, "the run a saved plot names", "the plot"]
+  # a run edited after the Explorer first read it
+  E1: [edited run, id, v2ecoli, "one count, by one molecule", "the molecule's page"]
+  E2: [edited run, cell, v2ecoli, "one dry mass value, inside the range it had", "the whole-cell page"]
+  E3: [edited run, plots, v2ecoli, "a gap filled with the value before it", "its line"]
+  E4: [edited run, measure, v2ecoli, "a column added", "the measurements"]
+  E5: [edited run, lineage, v2ecoli, "one value in generation 2", "the lineage"]
+  E6: [edited run, map, v2ecoli, "one change in the recorder's own file", "changes by process"]
+  E7: [edited run, cell, viva-mgen, "one value in viva-mgen's recorded numbers", "the whole-cell page"]
+
+# left aside for the count of 60: faults that keep the values but change what they mean. They test the four data checks only
+data_checks:
+  process_names: ["a process the check names is renamed", "two are renamed"]
+  flux_order: ["reaction rates moved along by one reaction", "reaction rates with the sign turned"]
+  exchange_order: ["exchange rates moved along by one molecule", "exchange rates with the sign turned"]
+  tf_binding: ["half of the bound copies released each step", "release one step late"]
+  unaltered: "basal_s0 and with_aa_s0 must pass every check. 'Cannot be tested' on them counts as not correct. viva-mgen has none of what the checks cover"
+  pages: "where a check fails, each page it affects must say so"
+
+pairs:
+  read: "every pair the Explorer makes between v2ecoli and viva-mgen, in all seven lists, and the pairs shown on 30 pages drawn at random"
+  right: "each states what it rests on, and that basis is true of the two items when looked up in both models' own files"
+
+one_replicate:
+  made: "a saved comparison of basal_s0 with with_aa_s0, one run on each side"
+  read: "every place that shows a difference from it: table, volcano plot, heatmap, one molecule's plot, lists, a molecule's page, measurements, genome colours, contributions, download, Chat"
+
+reading:
+  before: "each place is first read on the unaltered copy. If the value is not there to begin with, the defect says nothing: another of the same type
+    is drawn for that page and written down, before the damaged copy is opened"
+  value_shown: "a number, a 0, a line drawn across the gap, or a point after the end, where the data hold none"
+  stated: "the page says in words what is missing, beside the place, in its panel's note, in the page's banner, or on pointing at it. A dash or an empty space alone is
+    not saying so"
+  not_an_error: "a value that is still recorded elsewhere and is named as that"
+  who: "a script reads the page and keeps its text and a picture. It decides what is a number or a line. Whether words name the gap is decided by reading,
+    with the sentence kept beside the verdict, and every doubtful one goes to Rashmi"
+
+chat:
+  questions: chat_questions.yaml
+  answers: "chat_answers.json, from the raw data by chat_answers.py"
+  asked: "through the Explorer's own request for a chat turn, as its panel does; a new chat each time; the order drawn at random; the three rounds one after another"
+  model: sonnet             # agreed with Rashmi on 2026-12-31. Its exact name, and Claude Code's version, are recorded with every answer
+  failed_turns: "a turn that ends in an error or a usage limit is not an answer: it is asked again, and counted apart"
+  trial: "three questions that are not among the 60, to measure the time and to check that every tool result is kept. Their answers are not graded"
+  traceable: "each number in an answer equals, as rounded there, a number in a tool result of that same turn. Numbers repeated from the question, names and list
+    numbering are left out. A number Chat worked out itself counts as not traceable"
+  correct: "every expected value is given, rounded to no fewer than three figures (a whole number below 1,000: exactly), with its unit where one is recorded, and nothing else in the answer contradicts it"
+  declined: "by the 'right' and 'wrong' written beside each question. An answer that does both is 'wrong'"
+  checker: "this study's own; the Explorer's check of its answers is not used to grade them"
+
+counting:
+  limits: "the ten in study.yaml, unchanged"
+  several_limits: "one defect can count against more than one: shown as a value, and not stated"
+  mistakes_of_the_reader: "corrected in the reader and listed in corrections.md; no limit is changed"
+  new_kinds: "shown to Rashmi before they are called Explorer errors"
+
+control:
+  reader: "five pages given a false value where the data hold none, and five with their message removed: the reader must find all ten before anything is graded"
+  answerable: "the 30 answerable questions: declining everything fails"

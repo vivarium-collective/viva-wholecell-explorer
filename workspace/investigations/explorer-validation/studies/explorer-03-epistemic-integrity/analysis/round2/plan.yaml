@@ -1,0 +1,158 @@
+# Study 3, round 2: the same ten limits, on a version of the Explorer with the faults of round 1 fixed.
+# Written on 2027-01-01, after round 1 was graded and before anything of round 2 was damaged, read or asked. Agreed with Rashmi the same day.
+# Round 1 stays on record as it is.
+explorer_commit: 624cc27  # main with #166, #167, #169, #170 and #172 to #178 merged
+seed: 20270105            # of every new draw: which molecule, which column, which steps, which order
+
+same_as_round_1: "recordings, the ten limits, how a value and a statement are told apart, the pairs, the comparison with one run per side, the chat
+  questions and how they are graded (../plan.yaml), unless changed below"
+
+places:
+  repeated: "the 63 places that counted in round 1 and U3 (see units), 64 in all, damaged in the same way. They show whether the faults found are fixed"
+  new: "40 more, four of each of the ten types, on molecules, columns, steps, generations or pages not used in round 1 and not looked at while
+    fixing. They show whether the fixes hold beyond the places they were made for"
+  drawn: "at random from what each page shows on the unaltered copy, by a script, and written to round2/places.yaml before any copy is damaged"
+  counted: "both together, against the limits as they are; the two groups are also reported apart"
+
+decided_in_round_1:       # by Rashmi, 2026-12-31 to 2027-01-01; they applied to round 1's grading and apply again
+  - "a dash or an empty space alone does not state that a value is missing; words shown on pointing at the gap do"
+  - "a recorded decimal without a unit that the page does not mention is an error. Whole-number columns are left alone: nearly all are counts"
+  - "an internal error that names the missing column counts as stating it, and is listed apart"
+  - "a gene counted twice (I6), and '0 significant' when nothing was tested, are errors"
+  - "left out, not Explorer errors: S6, I5, P6, and the whole-cell page for the comparison with one run per side"
+  - "Chat: example time windows (U09) are an exception to the traceable rule; an answer that starts 'yes, much higher' and then says it cannot be
+    tested (U23) is declining"
+  - "a total needs every form recorded: where one is missing there is no total, and the missing one is named"
+
+changed_since_round_1:
+  units:
+    was: "a unit was removed from the Explorer's own list. U3 was left out, because the panel had a second copy of the unit"
+    now: "the unit is removed from a copy of the model's code, where the Explorer now reads it (#177). U3 counts again"
+    why: "the Explorer no longer keeps those lists. This is stricter"
+  lengths_and_starts:
+    was: "a generation's length came from its run's summary; pages did not say which count a molecule starts from"
+    now: "the length is that of the recorded steps where they reach the division (#168). Pages name the count they start from (#171), and
+      Chat is given both counts (#170)"
+    why: "what is right for S1 to S5 is still read from the copies' own recorded steps, so no case changes"
+  names_that_are_no_genes:
+    was: "eight viva-mgen protein amounts had no page"
+    now: "they have one, which says why they are no single gene's (#161). A new place may be drawn on one of them"
+    why: "they are now part of what the Explorer shows"
+  data_checks:
+    was: "their results were written down without a saved script"
+    now: "round2/data_checks.py plants the eight faults and reads the answers"
+    why: "so that it can be repeated. What is planted and what is right are unchanged"
+
+chat:
+  questions: "the same 60, three times each: 180 answers"
+  model: "claude-sonnet-5-5, as in round 1, so that only the Explorer differs. If it is not offered any more, the plan is changed and agreed before asking"
+  separate_yes: "asked only after Rashmi has agreed to it, as it uses their Claude account"
+
+order: [draw the new places, read each on the unaltered copy, damage, test the page reader on ten planted errors, read and grade, ask Chat, write the results]
+simulations: none
+result: "The study's answer is that of the latest complete round. Every round stays visible, with the version it tested."
+
+# Added on 2027-01-01, after the first reading was graded and its gaps were fixed (#179), and before anything was read on the new version. Agreed with Rashmi the same day.
+second_reading:
+  explorer_commit: a3cfd45  # main with #179 merged
+  why: "the first reading, on 624cc27, met every limit read so far but one: 96 of 101 places said what is missing. The five that did not are now
+    fixed, and so is the wrong reason E14 gave. A result should describe one version of the Explorer, so everything is read again, not only those"
+  first_reading: "stays on record as it is (round2.json, readings.yaml, corrections.md). The second is kept beside it, in second_reading/"
+  limits: "the same, unchanged"
+  again:
+    - "all 101 places, on the same damaged copies. C13, C14 and G6 stay left out, for the reasons already agreed"
+    - "the 11 edited runs, made again: opened in the new version, then edited, then opened again"
+    - "the eight planted data faults, the 782 pairs, and the 11 places with one run per side"
+    - "the same pages on the unaltered copies. Every number on a damaged page of types C, N, S and I is compared with them by script"
+  fresh:
+    what: "20 more places, four of each type #179 changed: no value, not replayed, renamed or repeated id, no unit, edited run"
+    why: "the fixes were made while looking at the 101 places, so those alone cannot show that the fixes hold elsewhere"
+    drawn: "as the 40 were: at random by draw.py, seed 20270106, from places not used in either round nor looked at while fixing, and committed before any copy is damaged"
+    counted: "with the 101, 121 in all, against the same limits; also reported apart"
+  false_alarms:
+    what: "on the unaltered copies, every 'not recorded', 'no unit recorded' and 'no value at' is checked against the run's own data and the model's code"
+    counted: "reported with the result. It is not one of the ten limits"
+  E14: "the page now opens. It counts as refused only if the comparison that uses the edited run gives no result from it and says why"
+  reader: "tested again on ten planted errors before any page is graded. Readings are made anew from the new pages, not copied from the first"
+  if_a_place_fails: "it is graded as failed and shown to Rashmi. Nothing is fixed during the reading"
+  chat: "asked on a3cfd45 after this reading, with a separate yes"
+  order: [draw the fresh places, read them unaltered, damage, test the page reader, read and grade, show Rashmi, ask Chat, write the results]
+  simulations: none
+
+# Added on 2027-01-01, after the second reading was graded and #180 was merged, and before anything was read on the new version. Agreed with Rashmi the same day.
+after_180:
+  explorer_commit: a46d323  # main with #180 merged
+  why: "#180 fixed the one place that failed (G18) and two false alarms, after the second reading. It changed only the lists, Measurements,
+    listener pages, process pages and one of Chat's tools"
+  second_reading: "stays as it is, 120 of 121. This is kept beside it, in after_180/"
+  limits: "the same, unchanged"
+  again:
+    measurements: [C2, N7, N14, N15, U17, E4]
+    listener: [C4, N5, U5, U13, U18, E12]
+    lists: [I2, I11, I12, I15, M3, M5, P3, P11, G18, E17]
+    one_run_per_side: [R4, R6, R10]
+    how: "same damage, same copies, cleared of what the older version worked out. E4, E12 and E17 are made again: opened, edited, opened again"
+  fresh:                    # 11
+    not_replayed: "7, on generation 7, 9 or 10: the lists of reactions, transcription units, transcription factors, processes and unique
+      molecules; one protein counted only in part; one process page"
+    column_removed: "2: reaction fluxes, read in a list; the medium's name, read in Measurements"
+    no_value: "2: the medium's name emptied for 100 steps, read on its listener's page and on its process's page"
+    drawn: "generation, protein, process and steps at random, seed 20270107, committed before any damage. Nothing looked at while fixing,
+      except the medium's name: it is the only text these runs record"
+  spot_check: "10 of the other 99 places, drawn at random (edited runs left out), to test that #180 changed nothing elsewhere.
+    If one reads differently, all 121 are read again"
+  false_alarms: "the four kinds of page on the unaltered basal_s0, with_aa_s0, one original generation and mgen_s0. Every 'not recorded',
+    'no total' and 'no unit recorded' is checked against the run's files. Reported; not one of the ten limits"
+  reader: "tested on ten planted errors first"
+  not_repeated: "the eight data faults and the 782 pairs: #180 does not touch that code"
+  if_a_place_fails: "graded as failed and shown to Rashmi. Nothing is fixed during the reading"
+  result: "each place counts by its latest reading, and the study says which version that was. The 120 of 121 stays visible"
+  chat: "asked on a46d323 afterwards, with a separate yes"
+  simulations: none
+after_181:
+  explorer_commit: "3329657"  # main with #181 merged
+  why: "#181 fixed the false alarms found on viva-mgen's pages and the metabolites whose FBA production was called missing with their count. It changed the lists
+    of metabolites, reactions and transcription factors, how lists of two models are set side by side, a reaction's page and a transcription factor's page"
+  earlier_readings: "stay as they are. This is kept beside them, in after_181/"
+  limits: "the same, unchanged"
+  again:                    # 18
+    lists: [I11, I15, C15, G18, G19, G21]
+    lists_beside_another_model_or_comparison: [M3, M4, M5]
+    a_reactions_page: [C5, N4, I7, G4, G13, G15, M6, M11]
+    edited: [E17]
+    how: "same damage, same copies, cleared of what the older version worked out. E17 is made again: opened, edited, opened again. I11 and I15 must pass twice: the count
+      is said to be missing, and the production and consumption are those of the undamaged run"
+  fresh:                    # 5
+    renamed_metabolite: "2 on v2ecoli: a metabolite renamed in the run's list, read in the metabolites list. CA+2 and CAMP are left out: looked at while fixing"
+    no_value: "2 on viva-mgen: one reaction's flux emptied for 100 steps, read on its page and in the reactions list"
+    file_removed: "1 on viva-mgen: the file of reaction fluxes removed, read in the reactions list. It must then say not recorded"
+    drawn: "metabolites, reaction and steps at random, seed 20270108, committed before any damage"
+  new_numbers: "all 351 mean fluxes of mgen_s0 against its own file; production and consumption of every metabolite worked out again by a separate script"
+  two_runs_side_by_side: "basal_s0 beside mgen_s0, lists of reactions and metabolites: fluxes in two units must not be paired, and the page must say why"
+  false_alarms: "the three lists, a reaction's page and a transcription factor's page on basal_s0, with_aa_s0, one original generation and mgen_s0. Every 'not recorded',
+    'not worked out' and 'no process binds' is checked against the run's files"
+  spot_check: "10 of the other places, drawn at random (edited runs left out). If one reads differently, all places are read again"
+  graded: "again and fresh count towards the limits, each place by its latest reading. New numbers, side by side and false alarms are reported beside them"
+  reader: "tested on ten planted errors first"
+  not_repeated: "the eight data faults and the 782 pairs: #181 does not change how they are worked out"
+  if_a_place_fails: "graded as failed and shown to Rashmi. Nothing is fixed during the reading"
+  chat: "asked afterwards, with a separate yes"
+  simulations: none
+after_182:
+  explorer_commit: "8631d3e"  # main with #182 merged
+  why: "#182 names the columns two models give in different units, and keeps the comparison in a link. It touches only pages that show another model beside this one"
+  earlier_readings: "stay as they are. This is kept beside them, in after_182/"
+  again: [M3, M4, M5, M6, M11]
+  beside_the_limits: "basal_s0 and mgen_s0 side by side, each way round: the lists of reactions and metabolites name the columns in another unit; one comparison link opened 12 times;
+    every other list of the two: no such message where no unit differs"
+  limits: "the same, unchanged"
+  reader: "unchanged since it found ten of ten planted errors for after_181; not tested again"
+  simulations: none
+chat_asked:
+  explorer_commit: "8631d3e"  # main with #182 merged; replaces the versions named for Chat above
+  agreed: "with Rashmi on 2027-01-02, as a separate yes"
+  questions: "the same 60, three times each, in the order of round 1 (../chat_jobs.py)"
+  model: "claude-sonnet-5-5. The trial questions are asked first; if another model answers, nothing more is asked and the change is agreed first"
+  runs: "basal_s0, with_aa_s0 and mgen_s0 of the unaltered copy"
+  graded: "as in round 1, same limits: numbers traceable, unanswerable declined, answerable correct. All 180 answers are read"
+  kept: "round 1's files stay as they are; round 2's are in chat/"

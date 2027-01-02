@@ -1,0 +1,14 @@
+{
+ "id": "T152",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 937,
+ "failed": [
+  "tests.test_whole_cell_panels::test_compare_lists_every_declared_column_ticked_unless_its_panel_says_not[v2ecoli]"
+ ],
+ "seconds": 40.8,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

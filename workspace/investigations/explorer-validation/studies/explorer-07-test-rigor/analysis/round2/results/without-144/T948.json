@@ -1,0 +1,14 @@
+{
+ "id": "T948",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 652,
+ "failed": [
+  "tests.test_mgen_recording::test_a_gene_the_model_keeps_under_a_shared_key_says_so"
+ ],
+ "seconds": 23.0,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

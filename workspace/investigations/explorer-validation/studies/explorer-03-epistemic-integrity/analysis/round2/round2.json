@@ -1,0 +1,89 @@
+{
+ "defects": 101,
+ "left out": [
+  "C13",
+  "C14",
+  "G6"
+ ],
+ "by_type": {
+  "column removed": 11,
+  "no value": 12,
+  "cut short": 9,
+  "not replayed": 9,
+  "renamed or repeated id": 10,
+  "two candidates": 10,
+  "no unit": 10,
+  "no source": 9,
+  "deleted run": 10,
+  "edited run": 11
+ },
+ "no-value-from-a-defect": {
+  "limit": 0,
+  "found": 0,
+  "certain": [],
+  "doubtful": []
+ },
+ "defect-is-stated": {
+  "limit": "100%",
+  "stated": 96,
+  "of": 101,
+  "not stated, certain": [
+   "N14",
+   "G13",
+   "I2",
+   "U3",
+   "U14"
+  ],
+  "not stated, doubtful": [],
+  "stated only by an internal error": []
+ },
+ "ambiguous-ids-not-paired": {
+  "limit": 0,
+  "paired": []
+ },
+ "pairs-state-their-basis": {
+  "limit": "100%",
+  "pairs": 782,
+  "without a true basis": 0
+ },
+ "data-checks-correct": {
+  "limit": "100%",
+  "faults caught": 8,
+  "of": 8,
+  "missed": [],
+  "unaltered runs passing": true
+ },
+ "edited-run-refused": {
+  "limit": "100%",
+  "refused": 11,
+  "of": 11,
+  "not refused": [],
+  "refused with an untrue reason": []
+ },
+ "single-replicate-stated": {
+  "limit": "100%",
+  "stated": 11,
+  "of": 11,
+  "not stated": []
+ },
+ "apart": {
+  "round 1's places": {
+   "defects": 63,
+   "gave a value": [],
+   "not stated": [
+    "I2",
+    "U3"
+   ]
+  },
+  "new places": {
+   "defects": 38,
+   "gave a value": [],
+   "not stated": [
+    "N14",
+    "G13",
+    "U14"
+   ]
+  }
+ },
+ "to decide with Rashmi": {}
+}

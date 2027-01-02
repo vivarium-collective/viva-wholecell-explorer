@@ -1,0 +1,371 @@
+{
+"run": "mgen_s0",
+"model": "viva-mgen",
+"part": "reactions",
+"stopped": null,
+"values": [],
+"charts": [],
+"small": [
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ADIPEPabc14",
+"points": 540,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 540,
+"points": 540,
+"not_recorded": 0,
+"off": 0.05028939285344336
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ADIPEPabc14",
+"points": 540,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 540,
+"points": 540,
+"not_recorded": 0,
+"off": 0.05028939285344336
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ADIPEPabc14",
+"points": 540,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 540,
+"points": 540,
+"not_recorded": 0,
+"off": 0.05028939285344336
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ADIPEPabc14",
+"points": 540,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 540,
+"points": 540,
+"not_recorded": 0,
+"off": 0.05028939285344336
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ADIPEPabc14",
+"points": 540,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 540,
+"points": 540,
+"not_recorded": 0,
+"off": 0.05028939285344336
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3APGM",
+"points": 540,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 540,
+"points": 540,
+"not_recorded": 0,
+"off": 0.05028939285344336
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ADGK1",
+"points": 540,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 540,
+"points": 540,
+"not_recorded": 0,
+"off": 0.05028939285344336
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ADGK1",
+"points": 540,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 540,
+"points": 540,
+"not_recorded": 0,
+"off": 0.05028939285344336
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ADIPEPabc3",
+"points": 540,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 540,
+"points": 540,
+"not_recorded": 0,
+"off": 0.05028939285344336
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ADIPEPabc3",
+"points": 540,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 540,
+"points": 540,
+"not_recorded": 0,
+"off": 0.05028939285344336
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ADIPEPabc3",
+"points": 540,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 540,
+"points": 540,
+"not_recorded": 0,
+"off": 0.05028939285344336
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ADIPEPabc3",
+"points": 540,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 540,
+"points": 540,
+"not_recorded": 0,
+"off": 0.05028939285344336
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ADIPEPabc3",
+"points": 540,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 540,
+"points": 540,
+"not_recorded": 0,
+"off": 0.05028939285344336
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ARNDR1",
+"points": 540,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 540,
+"points": 540,
+"not_recorded": 0,
+"off": 0.05028939285344336
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ARNDR1",
+"points": 540,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 540,
+"points": 540,
+"not_recorded": 0,
+"off": 0.05028939285344336
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ARNDR1",
+"points": 540,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 540,
+"points": 540,
+"not_recorded": 0,
+"off": 0.05028939285344336
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AASPTRS",
+"points": 540,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 540,
+"points": 540,
+"not_recorded": 0,
+"off": 0.05028939285344336
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AASPTRS",
+"points": 540,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 540,
+"points": 540,
+"not_recorded": 0,
+"off": 0.05028939285344336
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3AKt2i",
+"points": 540,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 540,
+"points": 540,
+"not_recorded": 0,
+"off": 0.05028939285344336
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ANDPK6",
+"points": 540,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 540,
+"points": 540,
+"not_recorded": 0,
+"off": 0.05028939285344336
+}
+]
+},
+{
+"page": "page of a reaction",
+"address": "id=reaction%3ANDPK8",
+"points": 540,
+"tiny": true,
+"says": "tiny chart in a table",
+"near": "",
+"text": "",
+"lines": [
+{
+"drawn": 540,
+"points": 540,
+"not_recorded": 0,
+"off": 0.05028939285344336
+}
+]
+}
+],
+"nothing": [
+"no number and no chart was found on these pages"
+],
+"there": []
+}

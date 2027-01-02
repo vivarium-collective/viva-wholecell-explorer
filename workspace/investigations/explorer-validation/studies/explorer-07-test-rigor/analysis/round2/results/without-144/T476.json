@@ -1,0 +1,14 @@
+{
+ "id": "T476",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 823,
+ "failed": [
+  "tests.test_polymerases::test_a_new_polymerase_is_on_the_unit_that_fired_and_stays_on_it"
+ ],
+ "seconds": 21.7,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

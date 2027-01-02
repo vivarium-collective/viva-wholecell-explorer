@@ -1,0 +1,14 @@
+{
+ "id": "T223",
+ "stage": "only-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 80,
+ "failed": [
+  "tests.test_right_values::test_transcription_factor_binding_is_checked_wherever_it_was_recorded[0-True]"
+ ],
+ "seconds": 12.0,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

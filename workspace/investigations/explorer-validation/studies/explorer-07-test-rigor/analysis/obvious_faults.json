@@ -1,0 +1,46 @@
+[
+ {
+  "id": "obvious-python",
+  "stage": "check-programs",
+  "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+  "outcome": "caught",
+  "how": "a test failed",
+  "ran": 19,
+  "failed": [
+   "FAIL  media"
+  ],
+  "seconds": 27.6,
+  "github": false,
+  "fault": {
+   "id": "python",
+   "program": "check_server",
+   "file": "src/viva_wholecell_explorer/server.py",
+   "old": "url.path == \"/api/media\"",
+   "new": "url.path == \"/api/put-in-on-purpose\""
+  },
+  "not_checked": []
+ },
+ {
+  "id": "obvious-page",
+  "stage": "check-programs",
+  "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+  "outcome": "caught",
+  "how": "a test failed",
+  "ran": 94,
+  "failed": [
+   "FAIL  a homeostatic metabolite: held at a target"
+  ],
+  "seconds": 365.9,
+  "github": false,
+  "fault": {
+   "id": "page",
+   "program": "check_browser",
+   "file": "src/viva_wholecell_explorer/static/index.html",
+   "old": "Homeostatic concentration target (FBA)",
+   "new": "Fault put in on purpose"
+  },
+  "not_checked": [
+   "SKIP  a listener's constant zero: its reason (no field reads zero for a known reason)"
+  ]
+ }
+]

@@ -1,0 +1,14 @@
+{
+ "id": "T168",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 493,
+ "failed": [
+  "tests.test_comparisons::test_the_minimum_abundance_is_2_unless_the_comparison_says_otherwise"
+ ],
+ "seconds": 24.3,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

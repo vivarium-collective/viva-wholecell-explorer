@@ -1,0 +1,6 @@
+# Why the values that differ in round 2 differ, in words. The numbers come from the results.
+- id: net-rates-nearly-zero
+  test: continuous-values-match-raw
+  quantities: ["reaction rates: every step", "reaction rates: mean"]
+  title: Net reaction rates very close to zero are slightly off
+  cause: The forward and the reverse rate are converted to reactions per second and then subtracted. Where the two nearly cancel, the rounding of the two conversions is larger than what is left. Calculated in that order from the raw output, the same numbers of values differ (590 and 201); subtracting first, none do.

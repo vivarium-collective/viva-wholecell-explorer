@@ -1,0 +1,14 @@
+{
+ "id": "R044",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 491,
+ "failed": [
+  "tests.test_comparisons::test_properties_are_tested_on_their_own_scale_with_q_across_them"
+ ],
+ "seconds": 20.4,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

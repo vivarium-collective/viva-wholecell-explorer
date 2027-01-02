@@ -1,0 +1,5 @@
+# Pages that show numbers and that compare_pages.py does not open. One without "left_to" keeps "every page" from being covered, and
+# that limit cannot pass.
+- page: Chat
+  why: a language model writes its answers, new each time
+  left_to: explorer-03-epistemic-integrity       # decided by Rashmi on 2026-12-31, after the first page results, none of them from Chat

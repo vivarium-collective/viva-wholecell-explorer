@@ -1,0 +1,14 @@
+{
+ "id": "T183",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 535,
+ "failed": [
+  "tests.test_contribution_steps::test_the_level_below_comes_from_the_roles_a_model_declares"
+ ],
+ "seconds": 21.2,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

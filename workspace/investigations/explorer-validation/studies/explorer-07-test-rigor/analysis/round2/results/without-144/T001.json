@@ -1,0 +1,14 @@
+{
+ "id": "T001",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 7,
+ "failed": [
+  "tests.test_browser_anomalies::test_a_failed_division_says_why_and_how_long_it_ran"
+ ],
+ "seconds": 4.1,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

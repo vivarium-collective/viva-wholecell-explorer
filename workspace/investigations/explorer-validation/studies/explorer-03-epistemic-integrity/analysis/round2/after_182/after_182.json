@@ -1,0 +1,59 @@
+{
+ "explorer_commit": "8631d3e",
+ "read again": {
+  "M3": {
+   "page": "match/M3",
+   "says": "ambiguous (more than one candidate), not paired",
+   "same statement": true
+  },
+  "M4": {
+   "page": "match/M4",
+   "says": "Ambiguous (multiple candidates)",
+   "same statement": true
+  },
+  "M5": {
+   "page": "match/M5",
+   "says": "ambiguous (more than one candidate), not paired",
+   "same statement": true
+  },
+  "M6": {
+   "page": "match/M6b",
+   "says": "(multiple candidates): not paired",
+   "same statement": true
+  },
+  "M11": {
+   "page": "match2/M11",
+   "says": "(multiple candidates): not paired",
+   "same statement": true
+  }
+ },
+ "v2ecoli with viva-mgen beside it, names the columns": {
+  "reactions": true,
+  "metabolites": true
+ },
+ "viva-mgen with v2ecoli beside it, one link opened": {
+  "times": 12,
+  "with the comparison": 12,
+  "names the columns": 12
+ },
+ "other lists that speak of another unit": {
+  "v2ecoli": [],
+  "mgen": []
+ },
+ "said though the units are the same": {
+  "v2ecoli": [],
+  "mgen": []
+ },
+ "errors on a page": [],
+ "by each place's latest reading": {
+  "places": 137,
+  "stated": 137,
+  "false values": 0,
+  "edited runs refused": [
+   15,
+   "of",
+   15
+  ],
+  "read on this version": 5
+ }
+}

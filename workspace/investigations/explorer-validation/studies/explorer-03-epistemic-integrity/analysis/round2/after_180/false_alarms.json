@@ -1,0 +1,858 @@
+{
+ "basal_s0": {
+  "fields": 255,
+  "said not recorded": 0,
+  "though in the file": [],
+  "said no unit": 65,
+  "unit found in the code": {},
+  "texts": {
+   "listeners__fba_results__media_id": [
+    "minimal",
+    "minimal",
+    [
+     "minimal"
+    ]
+   ]
+  },
+  "texts not as in the file": [],
+  "lists": {
+   "proteins": {
+    "rows": 4309,
+    "says": {},
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "metabolites": {
+    "rows": 3552,
+    "says": {},
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "complexes": {
+    "rows": 1157,
+    "says": {},
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "tus": {
+    "rows": 3277,
+    "says": {},
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "reactions": {
+    "rows": 7983,
+    "says": {},
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "tfs": {
+    "rows": 23,
+    "says": {},
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "processes": {
+    "rows": 46,
+    "says": {},
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "unique": {
+    "rows": 11,
+    "says": {},
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   }
+  },
+  "kept of what the lists need": {
+   "listeners__fba_results__reaction_fluxes": true,
+   "listeners__rnap_data__rna_init_event": true,
+   "listeners__rna_synth_prob__actual_rna_synth_prob": true,
+   "changes by process (ledger.npz)": true
+  },
+  "unique molecules in the file": [
+   "listeners__unique_molecule_counts__DnaA_box",
+   "listeners__unique_molecule_counts__RNA",
+   "listeners__unique_molecule_counts__active_RNAP",
+   "listeners__unique_molecule_counts__active_replisome",
+   "listeners__unique_molecule_counts__active_ribosome",
+   "listeners__unique_molecule_counts__chromosomal_segment",
+   "listeners__unique_molecule_counts__chromosome_domain",
+   "listeners__unique_molecule_counts__full_chromosome",
+   "listeners__unique_molecule_counts__gene",
+   "listeners__unique_molecule_counts__oriC",
+   "listeners__unique_molecule_counts__promoter"
+  ]
+ },
+ "with_aa_s0": {
+  "fields": 255,
+  "said not recorded": 0,
+  "though in the file": [],
+  "said no unit": 65,
+  "unit found in the code": {},
+  "texts": {
+   "listeners__fba_results__media_id": [
+    "minimal_plus_amino_acids",
+    "minimal_plus_amino_acids",
+    [
+     "minimal_plus_amino_acids"
+    ]
+   ]
+  },
+  "texts not as in the file": [],
+  "lists": {
+   "proteins": {
+    "rows": 4309,
+    "says": {},
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "metabolites": {
+    "rows": 3552,
+    "says": {},
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "complexes": {
+    "rows": 1157,
+    "says": {},
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "tus": {
+    "rows": 3277,
+    "says": {},
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "reactions": {
+    "rows": 7983,
+    "says": {},
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "tfs": {
+    "rows": 23,
+    "says": {},
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "processes": {
+    "rows": 46,
+    "says": {},
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "unique": {
+    "rows": 11,
+    "says": {},
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   }
+  },
+  "kept of what the lists need": {
+   "listeners__fba_results__reaction_fluxes": true,
+   "listeners__rnap_data__rna_init_event": true,
+   "listeners__rna_synth_prob__actual_rna_synth_prob": true,
+   "changes by process (ledger.npz)": true
+  },
+  "unique molecules in the file": [
+   "listeners__unique_molecule_counts__DnaA_box",
+   "listeners__unique_molecule_counts__RNA",
+   "listeners__unique_molecule_counts__active_RNAP",
+   "listeners__unique_molecule_counts__active_replisome",
+   "listeners__unique_molecule_counts__active_ribosome",
+   "listeners__unique_molecule_counts__chromosomal_segment",
+   "listeners__unique_molecule_counts__chromosome_domain",
+   "listeners__unique_molecule_counts__full_chromosome",
+   "listeners__unique_molecule_counts__gene",
+   "listeners__unique_molecule_counts__oriC",
+   "listeners__unique_molecule_counts__promoter"
+  ]
+ },
+ "recorded:main_basal_seed2_10gen_reference:7": {
+  "fields": 255,
+  "said not recorded": 140,
+  "though in the file": [],
+  "said no unit": 24,
+  "unit found in the code": {},
+  "texts": {
+   "listeners__fba_results__media_id": [
+    "minimal",
+    "minimal",
+    [
+     "minimal"
+    ]
+   ]
+  },
+  "texts not as in the file": [],
+  "lists": {
+   "proteins": {
+    "rows": 4309,
+    "says": {
+     "no_total": 90
+    },
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 90,
+    "no copy of it in the run's list": [],
+    "places named": [
+     "CPLX-125",
+     "CPLX-172",
+     "CPLX0-226",
+     "CPLX0-228",
+     "CPLX0-7669",
+     "CPLX0-7705",
+     "CPLX0-7740",
+     "CPLX0-7796",
+     "CPLX0-7916",
+     "EG12123-MONOMER",
+     "FNR-4FE-4S-CPLX",
+     "MONOMER0-155",
+     "MONOMER0-160",
+     "MONOMER0-162",
+     "PC00010",
+     "PC00027",
+     "PD00288",
+     "PD00519",
+     "PHOSPHO-ARCA",
+     "PHOSPHO-BAER",
+     "PHOSPHO-DCUR",
+     "PHOSPHO-NARL",
+     "PUTA-CPLX",
+     "active_RNAP",
+     "active_replisome",
+     "active_ribosome"
+    ]
+   },
+   "metabolites": {
+    "rows": 3552,
+    "says": {
+     "lacks": [
+      "FBA production",
+      "FBA consumption"
+     ]
+    },
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "complexes": {
+    "rows": 1157,
+    "says": {},
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "tus": {
+    "rows": 3277,
+    "says": {
+     "lacks": [
+      "mean synthesis probability"
+     ]
+    },
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "reactions": {
+    "rows": 7983,
+    "says": {
+     "lacks": [
+      "mean net flux"
+     ]
+    },
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "tfs": {
+    "rows": 23,
+    "says": {
+     "lacks": [
+      "promoter-bound copies"
+     ],
+     "lacks_changes": true
+    },
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "processes": {
+    "rows": 46,
+    "says": {
+     "lacks": [
+      "molecules produced",
+      "molecules consumed",
+      "species modified"
+     ],
+     "lacks_changes": true
+    },
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "unique": {
+    "rows": 11,
+    "says": {
+     "lacks": [
+      "counts at start and end",
+      "molecules created and removed"
+     ],
+     "lacks_changes": true
+    },
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   }
+  },
+  "kept of what the lists need": {
+   "listeners__fba_results__reaction_fluxes": false,
+   "listeners__rnap_data__rna_init_event": true,
+   "listeners__rna_synth_prob__actual_rna_synth_prob": false,
+   "changes by process (ledger.npz)": false
+  },
+  "unique molecules in the file": []
+ },
+ "recorded:main_basal_seed2_10gen_reference:9": {
+  "fields": 255,
+  "said not recorded": 140,
+  "though in the file": [],
+  "said no unit": 24,
+  "unit found in the code": {},
+  "texts": {
+   "listeners__fba_results__media_id": [
+    "minimal",
+    "minimal",
+    [
+     "minimal"
+    ]
+   ]
+  },
+  "texts not as in the file": [],
+  "lists": {
+   "proteins": {
+    "rows": 4309,
+    "says": {
+     "no_total": 90
+    },
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 90,
+    "no copy of it in the run's list": [],
+    "places named": [
+     "CPLX-125",
+     "CPLX-172",
+     "CPLX0-226",
+     "CPLX0-228",
+     "CPLX0-7669",
+     "CPLX0-7705",
+     "CPLX0-7740",
+     "CPLX0-7796",
+     "CPLX0-7916",
+     "EG12123-MONOMER",
+     "FNR-4FE-4S-CPLX",
+     "MONOMER0-155",
+     "MONOMER0-160",
+     "MONOMER0-162",
+     "PC00010",
+     "PC00027",
+     "PD00288",
+     "PD00519",
+     "PHOSPHO-ARCA",
+     "PHOSPHO-BAER",
+     "PHOSPHO-DCUR",
+     "PHOSPHO-NARL",
+     "PUTA-CPLX",
+     "active_RNAP",
+     "active_replisome",
+     "active_ribosome"
+    ]
+   },
+   "metabolites": {
+    "rows": 3552,
+    "says": {
+     "lacks": [
+      "FBA production",
+      "FBA consumption"
+     ]
+    },
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "complexes": {
+    "rows": 1157,
+    "says": {},
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "tus": {
+    "rows": 3277,
+    "says": {
+     "lacks": [
+      "mean synthesis probability"
+     ]
+    },
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "reactions": {
+    "rows": 7983,
+    "says": {
+     "lacks": [
+      "mean net flux"
+     ]
+    },
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "tfs": {
+    "rows": 23,
+    "says": {
+     "lacks": [
+      "promoter-bound copies"
+     ],
+     "lacks_changes": true
+    },
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "processes": {
+    "rows": 46,
+    "says": {
+     "lacks": [
+      "molecules produced",
+      "molecules consumed",
+      "species modified"
+     ],
+     "lacks_changes": true
+    },
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "unique": {
+    "rows": 11,
+    "says": {
+     "lacks": [
+      "counts at start and end",
+      "molecules created and removed"
+     ],
+     "lacks_changes": true
+    },
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   }
+  },
+  "kept of what the lists need": {
+   "listeners__fba_results__reaction_fluxes": false,
+   "listeners__rnap_data__rna_init_event": true,
+   "listeners__rna_synth_prob__actual_rna_synth_prob": false,
+   "changes by process (ledger.npz)": false
+  },
+  "unique molecules in the file": []
+ },
+ "recorded:main_basal_seed2_10gen_reference:10": {
+  "fields": 255,
+  "said not recorded": 140,
+  "though in the file": [],
+  "said no unit": 24,
+  "unit found in the code": {},
+  "texts": {
+   "listeners__fba_results__media_id": [
+    "minimal",
+    "minimal",
+    [
+     "minimal"
+    ]
+   ]
+  },
+  "texts not as in the file": [],
+  "lists": {
+   "proteins": {
+    "rows": 4309,
+    "says": {
+     "no_total": 90
+    },
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 90,
+    "no copy of it in the run's list": [],
+    "places named": [
+     "CPLX-125",
+     "CPLX-172",
+     "CPLX0-226",
+     "CPLX0-228",
+     "CPLX0-7669",
+     "CPLX0-7705",
+     "CPLX0-7740",
+     "CPLX0-7796",
+     "CPLX0-7916",
+     "EG12123-MONOMER",
+     "FNR-4FE-4S-CPLX",
+     "MONOMER0-155",
+     "MONOMER0-160",
+     "MONOMER0-162",
+     "PC00010",
+     "PC00027",
+     "PD00288",
+     "PD00519",
+     "PHOSPHO-ARCA",
+     "PHOSPHO-BAER",
+     "PHOSPHO-DCUR",
+     "PHOSPHO-NARL",
+     "PUTA-CPLX",
+     "active_RNAP",
+     "active_replisome",
+     "active_ribosome"
+    ]
+   },
+   "metabolites": {
+    "rows": 3552,
+    "says": {
+     "lacks": [
+      "FBA production",
+      "FBA consumption"
+     ]
+    },
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "complexes": {
+    "rows": 1157,
+    "says": {},
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "tus": {
+    "rows": 3277,
+    "says": {
+     "lacks": [
+      "mean synthesis probability"
+     ]
+    },
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "reactions": {
+    "rows": 7983,
+    "says": {
+     "lacks": [
+      "mean net flux"
+     ]
+    },
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "tfs": {
+    "rows": 23,
+    "says": {
+     "lacks": [
+      "promoter-bound copies"
+     ],
+     "lacks_changes": true
+    },
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "processes": {
+    "rows": 46,
+    "says": {
+     "lacks": [
+      "molecules produced",
+      "molecules consumed",
+      "species modified"
+     ],
+     "lacks_changes": true
+    },
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   },
+   "unique": {
+    "rows": 11,
+    "says": {
+     "lacks": [
+      "counts at start and end",
+      "molecules created and removed"
+     ],
+     "lacks_changes": true
+    },
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": 0,
+    "no copy of it in the run's list": [],
+    "places named": []
+   }
+  },
+  "kept of what the lists need": {
+   "listeners__fba_results__reaction_fluxes": false,
+   "listeners__rnap_data__rna_init_event": true,
+   "listeners__rna_synth_prob__actual_rna_synth_prob": false,
+   "changes by process (ledger.npz)": false
+  },
+  "unique molecules in the file": []
+ },
+ "mgen_s0": {
+  "fields": 151,
+  "said not recorded": [],
+  "though in the file": [],
+  "said no unit": [
+   "listeners__physiology__emergent_mass_fractions__DNA",
+   "listeners__physiology__emergent_mass_fractions__RNA",
+   "listeners__physiology__emergent_mass_fractions__protein",
+   "listeners__physiology__growth_fraction",
+   "listeners__physiology__growth_rate",
+   "listeners__genome__condensed_fraction",
+   "listeners__genome__dna_binding_density",
+   "listeners__genome__fraction_explored",
+   "listeners__genome__linking_number__0",
+   "listeners__genome__linking_number__1",
+   "listeners__genome__linking_number__10",
+   "listeners__genome__linking_number__11",
+   "listeners__genome__linking_number__12",
+   "listeners__genome__linking_number__13",
+   "listeners__genome__linking_number__14",
+   "listeners__genome__linking_number__15",
+   "listeners__genome__linking_number__16",
+   "listeners__genome__linking_number__17",
+   "listeners__genome__linking_number__18",
+   "listeners__genome__linking_number__19",
+   "listeners__genome__linking_number__2",
+   "listeners__genome__linking_number__3",
+   "listeners__genome__linking_number__4",
+   "listeners__genome__linking_number__5",
+   "listeners__genome__linking_number__6",
+   "listeners__genome__linking_number__7",
+   "listeners__genome__linking_number__8",
+   "listeners__genome__linking_number__9",
+   "listeners__genome__percent_dnap_explored",
+   "listeners__genome__percent_rnap_explored",
+   "listeners__genome__replicated_fraction",
+   "listeners__genome__segregated_fraction",
+   "listeners__genome__superhelical_density",
+   "listeners__metabolism__amino_acid",
+   "listeners__metabolism__amino_acid_supply",
+   "listeners__metabolism__atp",
+   "listeners__metabolism__atp_production",
+   "listeners__metabolism__atp_supply",
+   "listeners__metabolism__dntp_at_replication_start",
+   "listeners__metabolism__dntp_pool",
+   "listeners__metabolism__gdp",
+   "listeners__metabolism__gtp",
+   "listeners__metabolism__gtp_production",
+   "listeners__metabolism__gtp_supply",
+   "listeners__metabolism__mass_fractions__DNA",
+   "listeners__metabolism__mass_fractions__RNA",
+   "listeners__metabolism__mass_fractions__carbohydrate",
+   "listeners__metabolism__mass_fractions__ion",
+   "listeners__metabolism__mass_fractions__lipid",
+   "listeners__metabolism__mass_fractions__nucleotide",
+   "listeners__metabolism__mass_fractions__polyamine",
+   "listeners__metabolism__mass_fractions__protein",
+   "listeners__metabolism__mass_fractions__vitamin",
+   "listeners__metabolism__ntp",
+   "listeners__metabolism__ntp_supply",
+   "listeners__metabolism__pi",
+   "listeners__budget__alloc__atp__dna_repair",
+   "listeners__budget__alloc__atp__supercoiling",
+   "listeners__budget__alloc__gtp__translation",
+   "listeners__budget__alloc__ntp__transcription",
+   "listeners__budget__demand__atp__dna_repair",
+   "listeners__budget__demand__atp__supercoiling",
+   "listeners__budget__demand__gtp__translation",
+   "listeners__budget__demand__ntp__transcription",
+   "listeners__division__contraction_progress",
+   "listeners__division__ftsz_ring_filaments"
+  ],
+  "lists": {
+   "proteins": {
+    "rows": 490,
+    "says": {
+     "not_recorded": 8,
+     "lacks": [
+      "initiations"
+     ]
+    },
+    "marked not recorded": 8,
+    "though in the run's list": [],
+    "marked no total": []
+   },
+   "metabolites": {
+    "rows": 273,
+    "says": {
+     "not_recorded": 271,
+     "no_total": 1,
+     "lacks": [
+      "FBA production",
+      "FBA consumption"
+     ]
+    },
+    "marked not recorded": 271,
+    "though in the run's list": [],
+    "marked no total": [
+     [
+      "gtp",
+      "gtp[e]"
+     ]
+    ]
+   },
+   "complexes": {
+    "rows": 201,
+    "says": {},
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": []
+   },
+   "tus": {
+    "rows": 525,
+    "says": {
+     "lacks": [
+      "initiations",
+      "mean synthesis probability"
+     ]
+    },
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": []
+   },
+   "reactions": {
+    "rows": 552,
+    "says": {
+     "lacks": [
+      "mean net flux"
+     ]
+    },
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": []
+   },
+   "tfs": {
+    "rows": 5,
+    "says": {
+     "lacks": [
+      "promoter-bound copies"
+     ],
+     "lacks_changes": true
+    },
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": []
+   },
+   "processes": {
+    "rows": 31,
+    "says": {},
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": []
+   },
+   "unique": {
+    "rows": 0,
+    "says": {},
+    "marked not recorded": 0,
+    "though in the run's list": [],
+    "marked no total": []
+   }
+  }
+ }
+}

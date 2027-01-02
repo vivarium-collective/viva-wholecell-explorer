@@ -1,0 +1,929 @@
+[
+ {
+  "id": "S01",
+  "class": "missing-as-zero",
+  "file": "src/viva_wholecell_explorer/static/index.html",
+  "old": "sp.every((x) => x.count && x.count[i] != null) ? sp.reduce((a, x) => a + x.count[i], 0) : null",
+  "new": "sp.reduce((a, x) => a + ((x.count && x.count[i]) || 0), 0)",
+  "what_changes": "Where a compartment's count was not recorded at a time step, the other model's total counts it as 0 instead of leaving a gap.",
+  "where": "Molecule page, count chart with another model's run compared",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "two models",
+  "why_reachable": "seriesOf sums the other model's compartments and its {t, v} is drawn by the count chart's model overlay."
+ },
+ {
+  "id": "S02",
+  "class": "missing-as-zero",
+  "file": "src/viva_wholecell_explorer/static/index.html",
+  "old": "out.push({sum: gaps ? null : sum,",
+  "new": "out.push({sum: sum,",
+  "what_changes": "A one-minute window holding unrecorded time steps shows the total of the recorded ones as if it were complete.",
+  "where": "Cell player, process card, 'over the last minute'",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "a recorded run",
+  "why_reachable": "plLastMinute builds the rolling sums, which the followed process's card shows as its number and small chart."
+ },
+ {
+  "id": "S03",
+  "class": "missing-as-zero",
+  "file": "src/viva_wholecell_explorer/static/index.html",
+  "old": "return v && v.mrna ? v.mrna[g.id] ?? null : null; };",
+  "new": "return v && v.mrna ? v.mrna[g.id] ?? 0 : null; };",
+  "what_changes": "Genes whose mRNA the run did not count are shown with 0 mRNA copies rather than as not counted.",
+  "where": "Genome page, genes coloured by mRNA and their hovers",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "a recorded run",
+  "why_reachable": "gnValue feeds gnPair, which the gene colouring and the gene's mRNA line both use."
+ },
+ {
+  "id": "S04",
+  "class": "missing-as-zero",
+  "file": "src/viva_wholecell_explorer/catalog.py",
+  "old": "    if not have:\n        return None\n",
+  "new": "    if not have:\n        return {\"start\": 0, \"end\": 0, \"net\": 0}\n",
+  "what_changes": "Molecules a partial recording did not keep are listed with start, end and net of 0 instead of blank.",
+  "where": "Lists of proteins, complexes, metabolites and RNAs: Start, End and Net columns",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "a recorded run",
+  "why_reachable": "run_counts fills each list row's start, end and net, which the browse tables show directly."
+ },
+ {
+  "id": "S05",
+  "class": "missing-as-zero",
+  "file": "src/viva_wholecell_explorer/comparisons.py",
+  "old": "v.get(s, np.nan)",
+  "new": "v.get(s, 0.0)",
+  "what_changes": "A molecule some replicates did not record is averaged and tested as 0 there, giving false decreases or 'present in one variant only'.",
+  "where": "Compare variants, result table, plots and heatmap",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "two runs",
+  "why_reachable": "compute builds the samples x molecules matrix here and passes it to stats.compare and to heat."
+ },
+ {
+  "id": "S06",
+  "class": "missing-as-zero",
+  "file": "src/viva_wholecell_explorer/run_view.py",
+  "old": "full = np.full(len(run.times), np.nan)",
+  "new": "full = np.zeros(len(run.times))",
+  "what_changes": "At the last time steps, for which unique molecules could not be checked, chromosomes, origins and similar counts drop to 0.",
+  "where": "Whole-cell page, charts of unique-molecule counts",
+  "models": [
+   "v2ecoli"
+  ],
+  "needs": "a recorded run",
+  "why_reachable": "CellSeries.__init__ fills only the checked ticks; the zeros then fail its known-values comparison, so the recorded values do not replace them."
+ },
+ {
+  "id": "S07",
+  "class": "missing-as-zero",
+  "file": "src/viva_wholecell_explorer/network_routes.py",
+  "old": "None if not np.isfinite(x) else 0 if x == 0 else float",
+  "new": "0 if not np.isfinite(x) or x == 0 else float",
+  "what_changes": "A time step whose fluxes were not recorded is drawn as a network with zero flux in every reaction.",
+  "where": "Metabolic network page, playing a run",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "a recorded run",
+  "why_reachable": "frames sends the flux rows to the page, which draws a number as a flux and only null as not recorded."
+ },
+ {
+  "id": "S08",
+  "class": "missing-as-zero",
+  "file": "src/viva_wholecell_explorer_builders/mgen/name_index.py",
+  "old": "\"total_count\": None if counts is None else round(sum(counts.values())),",
+  "new": "\"total_count\": 0 if counts is None else round(sum(counts.values())),",
+  "what_changes": "Molecules for which the model gives no initial count are shown as having 0 copies per cell at t = 0.",
+  "where": "Molecule page fact 'count per cell at t = 0', and the lists' initial count",
+  "models": [
+   "viva-mgen"
+  ],
+  "needs": "model only",
+  "why_reachable": "add writes total_count into the name index; showEntity prints compact(e.total_count) and the catalog lists it."
+ },
+ {
+  "id": "S09",
+  "class": "wrong-unit",
+  "file": "src/viva_wholecell_explorer/static/index.html",
+  "old": "M >= 1e-7 ? `${num(M * 1e6)} µM`",
+  "new": "M >= 1e-7 ? `${num(M * 1e6)} nM`",
+  "what_changes": "Concentrations between 0.1 and 100 µM are labelled nM, a thousand-fold too low.",
+  "where": "Metabolite page, how its target concentration was built",
+  "models": [
+   "v2ecoli"
+  ],
+  "needs": "model only",
+  "why_reachable": "concTxt formats the metabolite's target and measured concentrations on its page."
+ },
+ {
+  "id": "S10",
+  "class": "wrong-unit",
+  "file": "src/viva_wholecell_explorer/static/index.html",
+  "old": "x == null ? null : x * 60 / dt)",
+  "new": "x == null ? null : x / dt)",
+  "what_changes": "Transcription events labelled per minute are per second, 60 times too low.",
+  "where": "Transcription unit page, transcription charts",
+  "models": [
+   "v2ecoli"
+  ],
+  "needs": "a recorded run",
+  "why_reachable": "perMin in the unit's transcription chart scales every line (initiated, completed, aborted) before drawing."
+ },
+ {
+  "id": "S11",
+  "class": "wrong-unit",
+  "file": "src/viva_wholecell_explorer/static/index.html",
+  "old": "const c = d.contrasts[k], unit = d.per === \"um3\"",
+  "new": "const c = d.contrasts[k], unit = d.per === \"µm3\"",
+  "what_changes": "A difference in concentration is split into parts labelled 'counts per cell' instead of counts/µm³.",
+  "where": "Compare variants, contributions to a molecule's difference, with values per volume",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "two runs",
+  "why_reachable": "contributions.explain returns per = 'um3'; ctrBody uses this unit for the panel's values."
+ },
+ {
+  "id": "S12",
+  "class": "wrong-unit",
+  "file": "src/viva_wholecell_explorer/run_view.py",
+  "old": "\"listeners__growth_limits__aa_supply_aa_conc\": \"mM\",",
+  "new": "\"listeners__growth_limits__aa_supply_aa_conc\": \"µM\",",
+  "what_changes": "Amino acid concentrations recorded in mM are labelled µM.",
+  "where": "All measurements and the charts of that growth-limits field",
+  "models": [
+   "v2ecoli"
+  ],
+  "needs": "a recorded run",
+  "why_reachable": "_column_unit looks the field up in UNIT_EXCEPTIONS and gives this unit to the measurement pages."
+ },
+ {
+  "id": "S13",
+  "class": "wrong-unit",
+  "file": "src/viva_wholecell_explorer/run_view.py",
+  "old": "s[\"duration_min\"] * np.log(2) / np.log(fold)",
+  "new": "s[\"duration_min\"] / np.log(fold)",
+  "what_changes": "The mass doubling time is the e-folding time, about 1.44 times too long.",
+  "where": "Whole-cell page, summary of the generation",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "a recorded run",
+  "why_reachable": "CellSeries.summary sets doubling_min, which the whole-cell page prints beside the dry mass fold."
+ },
+ {
+  "id": "S14",
+  "class": "wrong-unit",
+  "file": "src/viva_wholecell_explorer/catalog.py",
+  "old": "r[key] = end / vol[\"end\"] - start / vol[\"start\"]",
+  "new": "r[key] = (end - start) / vol[\"end\"]",
+  "what_changes": "Net change per µm³ is the change in copies over the final volume, not the change in concentration, so diluted molecules read as increasing.",
+  "where": "Lists shown per µm³, Net column",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "a recorded run",
+  "why_reachable": "per_volume rewrites the run columns of each row when the list is asked for per volume."
+ },
+ {
+  "id": "S15",
+  "class": "wrong-unit",
+  "file": "src/viva_wholecell_explorer/catalog.py",
+  "old": "\"value\": t[\"value\"] * 1e6,",
+  "new": "\"value\": t[\"value\"] * 1e3,",
+  "what_changes": "Metabolite targets in a column headed µM are given in mM, a thousand-fold too low.",
+  "where": "Parameters, metabolite concentration targets",
+  "models": [
+   "v2ecoli"
+  ],
+  "needs": "model only",
+  "why_reachable": "parameters converts each target from mol/L here and the list shows it under Target (µM)."
+ },
+ {
+  "id": "S16",
+  "class": "wrong-unit",
+  "file": "src/viva_wholecell_explorer_builders/mgen/regulation.py",
+  "old": "math.log(2) / k / 60 if k else None",
+  "new": "1 / k / 60 if k else None",
+  "what_changes": "Protein half-lives are mean lifetimes, about 1.44 times too long.",
+  "where": "Protein page 'half-life' and the proteins list",
+  "models": [
+   "viva-mgen"
+  ],
+  "needs": "model only",
+  "why_reachable": "The builder's half_life_min goes through the regulation view to the protein card and catalog.py's half_life column."
+ },
+ {
+  "id": "S17",
+  "class": "time-shift",
+  "file": "src/viva_wholecell_explorer/static/index.html",
+  "old": "MM.jB = d.time.map((t) => t > last ? -1 : tickAt(tB, t));",
+  "new": "MM.jB = d.time.map((t) => tickAt(tB, t));",
+  "what_changes": "After the compared run has ended, its last fluxes keep being subtracted as if they were from the same moment.",
+  "where": "Metabolic maps, difference between two runs",
+  "models": [
+   "v2ecoli"
+  ],
+  "needs": "two runs",
+  "why_reachable": "MM.jB gives the compared run's tick for each time point; mmDiffAt reads its flux there unless it is -1."
+ },
+ {
+  "id": "S18",
+  "class": "time-shift",
+  "file": "src/viva_wholecell_explorer/static/index.html",
+  "old": "const before = gens.filter((g) => g < gen),",
+  "new": "const before = gens.filter((g) => g <= gen),",
+  "what_changes": "The time since the start of the lineage is too long by the length of the generation being played.",
+  "where": "Cell player, multigeneration view, clock since the start of the first generation",
+  "models": [
+   "v2ecoli"
+  ],
+  "needs": "a recorded run",
+  "why_reachable": "plLineage sums these generations' lengths into startS, which the player's lineage clock adds to the current time."
+ },
+ {
+  "id": "S19",
+  "class": "time-shift",
+  "file": "src/viva_wholecell_explorer/static/index.html",
+  "old": "B.values.map((_, k) => B.t0 + k * dt)",
+  "new": "B.values.map((_, k) => B.t0 + (k + 1) * dt)",
+  "what_changes": "Every point of the transcription charts is drawn one bin too late.",
+  "where": "Transcription unit page, charts over time",
+  "models": [
+   "v2ecoli"
+  ],
+  "needs": "a recorded run",
+  "why_reachable": "txTime returns the time axis that the unit's charts are drawn against."
+ },
+ {
+  "id": "S20",
+  "class": "time-shift",
+  "file": "src/viva_wholecell_explorer/run_view.py",
+  "old": "ev = {\"kind\": \"initiation\", \"t\": float(self.time[k + 1]),",
+  "new": "ev = {\"kind\": \"initiation\", \"t\": float(self.time[k]),",
+  "what_changes": "Replication initiation is given one time step before the origins increased.",
+  "where": "Whole-cell page, initiation marks and times",
+  "models": [
+   "v2ecoli"
+  ],
+  "needs": "a recorded run",
+  "why_reachable": "CellSeries.events finds the rise between ticks k and k+1 and its t is the mark's place on the charts."
+ },
+ {
+  "id": "S21",
+  "class": "time-shift",
+  "file": "src/viva_wholecell_explorer/samples.py",
+  "old": "whole = [x for x in g if x.get(\"divided\") is True and",
+  "new": "whole = [x for x in g if x.get(\"divided\") is not False and",
+  "what_changes": "A last generation whose division is not recorded is averaged in as a complete one, though the page says incomplete ones are left out.",
+  "where": "Compare variants and other means over a lineage's generations",
+  "models": [
+   "v2ecoli"
+  ],
+  "needs": "two runs",
+  "why_reachable": "lineage_meta gives divided = None for a workflow's last generation; _gens chooses the generations lineage_values averages."
+ },
+ {
+  "id": "S22",
+  "class": "time-shift",
+  "file": "src/viva_wholecell_explorer/regulation.py",
+  "old": "return np.append(released[1:], -bound[-1])",
+  "new": "return np.append(released[:-1], -bound[-1])",
+  "what_changes": "The count of a transcription factor bound to promoters is one time step late, and so is its part of the protein total.",
+  "where": "Transcription factor page, promoter-bound copies, and the protein total",
+  "models": [
+   "v2ecoli"
+  ],
+  "needs": "a recorded run",
+  "why_reachable": "bound_per_tick feeds the factor's occupancy chart and _copies; the length is unchanged so nothing downstream notices."
+ },
+ {
+  "id": "S23",
+  "class": "time-shift",
+  "file": "src/viva_wholecell_explorer/ask.py",
+  "old": "sel = (time >= a) & (time <= b)",
+  "new": "sel = (time >= a) & (time < b)",
+  "what_changes": "The last time step is left out, so 'last', the change and the fold change are taken one step early.",
+  "where": "Chat tools summarize and compare",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "a recorded run",
+  "why_reachable": "summarize takes its window from _window, where b defaults to the run's last time, and computes all its values from it."
+ },
+ {
+  "id": "S24",
+  "class": "time-shift",
+  "file": "src/viva_wholecell_explorer/samples.py",
+  "old": "x[\"gen\"] >= s[\"first_gen\"])",
+  "new": "x[\"gen\"] > s[\"first_gen\"])",
+  "what_changes": "The first generation of the window asked for is left out of every average, while the methods text still names it.",
+  "where": "Compare variants over lineages, with a first generation chosen",
+  "models": [
+   "v2ecoli"
+  ],
+  "needs": "two runs",
+  "why_reachable": "_window picks the generations for _gens, which lineage_values averages; the methods line is written from the settings, not from the generations used."
+ },
+ {
+  "id": "S25",
+  "class": "wrong-sign",
+  "file": "src/viva_wholecell_explorer/static/index.html",
+  "old": "${p.lr > 0 ? \"higher\" : \"lower\"} in ${labelOf(GN.cmp)}`",
+  "new": "${p.lr > 0 ? \"higher\" : \"lower\"} in ${labelOf(GN.run)}`",
+  "what_changes": "A gene with more mRNA in the compared run is said to be higher in the open run.",
+  "where": "Genome page comparing two runs, gene hover and details",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "two runs",
+  "why_reachable": "gnPair's lr is log2 of the compared run over the open one; gnTimes turns it into the sentence shown."
+ },
+ {
+  "id": "S26",
+  "class": "wrong-sign",
+  "file": "src/viva_wholecell_explorer/static/index.html",
+  "old": "const va = a[i], vb = j < 0 ? null : b[j];\n  return {va, vb, gap: va == null || vb == null ? null : vb - va};",
+  "new": "const va = a[i], vb = j < 0 ? null : b[j];\n  return {va, vb, gap: va == null || vb == null ? null : va - vb};",
+  "what_changes": "The difference labelled B − A is A − B: reactions faster in the compared run are coloured and signed as slower.",
+  "where": "Metabolic maps, difference between two runs",
+  "models": [
+   "v2ecoli"
+  ],
+  "needs": "two runs",
+  "why_reachable": "mmDiffAt's gap sets the arrow's colour, width and the signed number on the map."
+ },
+ {
+  "id": "S27",
+  "class": "wrong-sign",
+  "file": "src/viva_wholecell_explorer/static/index.html",
+  "old": "${x.v > 0 ? \"uptake\" : \"secretion\"}",
+  "new": "${x.v > 0 ? \"secretion\" : \"uptake\"}",
+  "what_changes": "Glucose, oxygen and other nutrients taken up are listed as secreted, and waste as taken up.",
+  "where": "Metabolic maps, side list 'Exchange (uptake / secretion) at this time point'",
+  "models": [
+   "v2ecoli"
+  ],
+  "needs": "a recorded run",
+  "why_reachable": "mmSide writes this word beside each exchange flux, with only the magnitude as the number."
+ },
+ {
+  "id": "S28",
+  "class": "wrong-sign",
+  "file": "src/viva_wholecell_explorer/run_view.py",
+  "old": "net -= mf.flux_t[jr, rows].astype(np.float64) * self._inv",
+  "new": "net += mf.flux_t[jr, rows].astype(np.float64) * self._inv",
+  "what_changes": "The reverse direction's flux is added, so a reaction running backwards is charted as running forwards.",
+  "where": "Reaction page, rate over time",
+  "models": [
+   "v2ecoli"
+  ],
+  "needs": "a recorded run",
+  "why_reachable": "ReactionRates.series returns net as the reaction chart's rate for reactions with a separate reverse entry."
+ },
+ {
+  "id": "S29",
+  "class": "wrong-sign",
+  "file": "src/viva_wholecell_explorer/contributions.py",
+  "old": "pair = sorted(w, key=w.get) if len(w) == 2",
+  "new": "pair = sorted(w, key=w.get, reverse=True) if len(w) == 2",
+  "what_changes": "The two variants are exchanged in 'from X to Y', so an increase reads as going from the high value to the low one.",
+  "where": "Compare variants, contributions to a molecule's difference, and the contributions chat tool",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "two runs",
+  "why_reachable": "explain names the from and to variants and their means from this pair; the panel prints them as given."
+ },
+ {
+  "id": "S30",
+  "class": "wrong-sign",
+  "file": "src/viva_wholecell_explorer/ask.py",
+  "old": "{k: vb[k][\"value\"] - va[k][\"value\"] for k in",
+  "new": "{k: va[k][\"value\"] - vb[k][\"value\"] for k in",
+  "what_changes": "The first, last, minimum and maximum differences given as B minus A are A minus B.",
+  "where": "Chat tool compare",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "two runs",
+  "why_reachable": "compare returns differences_b_minus_a to the assistant, which quotes it, when both runs used the same model data."
+ },
+ {
+  "id": "S31",
+  "class": "wrong-sign",
+  "file": "src/viva_wholecell_explorer/stats.py",
+  "old": "return {f\"{b} vs {a}\": {b: 1.0, a: -1.0} for a, b in zip(o, o[1:])}",
+  "new": "return {f\"{b} vs {a}\": {b: -1.0, a: 1.0} for a, b in zip(o, o[1:])}",
+  "what_changes": "In step-by-step comparisons every increase is reported as a decrease and the reverse.",
+  "where": "Compare variants with 'each variant vs the one before it'",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "two runs",
+  "why_reachable": "comparisons.contrasts uses steps for that preset; stats.compare multiplies the variant means by these weights."
+ },
+ {
+  "id": "S32",
+  "class": "wrong-sign",
+  "file": "src/viva_wholecell_explorer/catalog.py",
+  "old": "return {i: (float(made[i]), float(used[i])) for i in range(n)}",
+  "new": "return {i: (float(used[i]), float(made[i])) for i in range(n)}",
+  "what_changes": "The FBA production and consumption of every metabolite are exchanged.",
+  "where": "Metabolites list, FBA production and consumption columns",
+  "models": [
+   "v2ecoli"
+  ],
+  "needs": "a recorded run",
+  "why_reachable": "fba_turnover's pairs are read as (made, used) when the metabolites list fills its two flux columns."
+ },
+ {
+  "id": "S33",
+  "class": "swapped-id",
+  "file": "src/viva_wholecell_explorer/static/index.html",
+  "old": "at: order.map((j) => keep[j][1]),",
+  "new": "at: keep.map(([, p]) => p),",
+  "what_changes": "After clustering, the heatmap's rows of values no longer belong to the molecule names beside them.",
+  "where": "Compare variants, heatmap of every replicate",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "two runs",
+  "why_reachable": "gTop reorders rows but not at; gSampleHeat takes the names from rows and the values from at."
+ },
+ {
+  "id": "S34",
+  "class": "swapped-id",
+  "file": "src/viva_wholecell_explorer/static/index.html",
+  "old": "t.folds = t.units.map((u) => u.tfs.find((x) => x[0] === i)[1]);",
+  "new": "t.folds = t.units.map((u) => u.tfs[0][1]);",
+  "what_changes": "For units with several transcription factors, a factor is given the effect of the unit's first factor.",
+  "where": "Genome page, a chosen transcription factor's targets, raised or lowered",
+  "models": [
+   "v2ecoli"
+  ],
+  "needs": "model only",
+  "why_reachable": "t.folds sets each target arc's colour and the counts in the factor's key through gnEffect."
+ },
+ {
+  "id": "S35",
+  "class": "swapped-id",
+  "file": "src/viva_wholecell_explorer/static/index.html",
+  "old": "B.at.has(r) ? rowB[B.at.get(r)] : 0;",
+  "new": "B.at.has(r) ? rowB[MN.at.get(r)] : 0;",
+  "what_changes": "The compared run's flux is read at the open run's position in the list, so it belongs to another reaction.",
+  "where": "Metabolic network page, difference between two runs",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "two runs",
+  "why_reachable": "Each run lists only the reactions that carried flux, so positions differ; the pair gives the hover values and the colours."
+ },
+ {
+  "id": "S36",
+  "class": "swapped-id",
+  "file": "src/viva_wholecell_explorer/comparisons.py",
+  "old": "return {\"rows\": [int(i) for i in rows], \"lfc\":",
+  "new": "return {\"rows\": sorted(int(i) for i in rows), \"lfc\":",
+  "what_changes": "The replicate heatmap's values stay in order of q while its molecules are in list order, so names and values do not match.",
+  "where": "Compare variants, heatmap of every replicate",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "two runs",
+  "why_reachable": "heat's rows give the molecule of each lfc row; gTop pairs them by position."
+ },
+ {
+  "id": "S37",
+  "class": "swapped-id",
+  "file": "src/viva_wholecell_explorer/recorded.py",
+  "old": "row = next((x for x in lineages if x[\"name\"] == exp), None)",
+  "new": "row = next((x for x in lineages if x[\"name\"].startswith(exp)), None)",
+  "what_changes": "Opening a run whose name begins another run's name can show that other run's data.",
+  "where": "Opening a generation from a lineage's own output (recorded:<name>:<generation>)",
+  "models": [
+   "v2ecoli"
+  ],
+  "needs": "a recorded run",
+  "why_reachable": "The runs list's open_recorded passes the discovered lineages here and the first match is opened."
+ },
+ {
+  "id": "S38",
+  "class": "swapped-id",
+  "file": "src/viva_wholecell_explorer/genome_routes.py",
+  "old": "at = {c[\"gene_id\"]: means[c[\"mrna_pos\"]] for c in h.regulation()[\"cistrons\"] if c.get(\"mrna_pos\", -1) in means}",
+  "new": "at = {c[\"gene_id\"]: means[i] for i, c in enumerate(h.regulation()[\"cistrons\"]) if i in means}",
+  "what_changes": "Genes after the first non-coding RNA gene are given another gene's mRNA count, and RNA genes get one too.",
+  "where": "Genome page, genes coloured by mRNA",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "a recorded run",
+  "why_reachable": "mrna_means is keyed by place among the mRNA genes; values sends the pairs the page colours genes by."
+ },
+ {
+  "id": "S39",
+  "class": "swapped-id",
+  "file": "src/viva_wholecell_explorer/catalog.py",
+  "old": "= res[\"lfc\"][k][best], res[\"q\"][k][best]",
+  "new": "= res[\"lfc\"][k][ids[0]], res[\"q\"][k][best]",
+  "what_changes": "For a molecule in several compartments, the fold change comes from one compartment's species and the q value from another.",
+  "where": "Lists with a saved comparison's columns, log2 fold change",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "two runs",
+  "why_reachable": "overlay_comparison picks the best species for the row and names it in the hover, but shows the first one's fold change."
+ },
+ {
+  "id": "S40",
+  "class": "swapped-id",
+  "file": "src/viva_wholecell_explorer_builders/v2ecoli/regulation.py",
+  "old": "te_rank = (np.argsort(np.argsort(te)) + 1) / len(te)",
+  "new": "te_rank = (np.argsort(te) + 1) / len(te)",
+  "what_changes": "Each protein's translation-efficiency percentile is another number altogether, not its own rank.",
+  "where": "Protein page 'translation efficiency' and the proteins list's percentile",
+  "models": [
+   "v2ecoli"
+  ],
+  "needs": "model only",
+  "why_reachable": "te_percentile goes to the protein card and to catalog.py's te_pct column."
+ },
+ {
+  "id": "S41",
+  "class": "wrong-match",
+  "file": "src/viva_wholecell_explorer/static/index.html",
+  "old": "|| (sp.length === 1 ? sp[0] : null);",
+  "new": "|| sp[0] || null;",
+  "what_changes": "With no species in the same compartment in the compared run, one from another compartment is compared instead.",
+  "where": "Molecule page, count compared with another run",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "two runs",
+  "why_reachable": "pairSpecies chooses the compared run's species for the count chart and its numbers."
+ },
+ {
+  "id": "S42",
+  "class": "wrong-match",
+  "file": "src/viva_wholecell_explorer/static/index.html",
+  "old": "const r = (B && B.replays || []).find((x) => x.generation === gB);",
+  "new": "const r = (B && B.replays || []).find((x) => x.generation === gB) || (B && B.replays || [])[0];",
+  "what_changes": "When the matching generation was not replayed, another generation's replay is compared, without saying so.",
+  "where": "Panels comparing a generation with another lineage's, per time step",
+  "models": [
+   "v2ecoli"
+  ],
+  "needs": "two runs",
+  "why_reachable": "panelCompare returns this replay's name and the panels fetch and draw it in place of the 'not replayed' note."
+ },
+ {
+  "id": "S43",
+  "class": "wrong-match",
+  "file": "src/viva_wholecell_explorer/static/index.html",
+  "old": "const sameMedium = d.exchange && (d.run_media || []).includes(d.medium);",
+  "new": "const sameMedium = !!d.exchange;",
+  "what_changes": "The run's uptake and secretion are shown beside the recipe of a medium the run was not grown in.",
+  "where": "Media page, choosing another medium",
+  "models": [
+   "v2ecoli"
+  ],
+  "needs": "a recorded run",
+  "why_reachable": "showMedia uses sameMedium alone (showEx) to decide whether to draw the run's exchange with the composition."
+ },
+ {
+  "id": "S44",
+  "class": "wrong-match",
+  "file": "src/viva_wholecell_explorer/matching.py",
+  "old": "if set().union(*(by_a[k] for k in back)) == {a}:",
+  "new": "if a in set().union(*(by_a[k] for k in back)):",
+  "what_changes": "A molecule whose counterpart also matches others is paired as if the match were unique, instead of marked ambiguous.",
+  "where": "Molecule page 'In <other model>', and lists compared with another model",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "two models",
+  "why_reachable": "one_to_one makes the gene, protein, complex and unit pairs that vs-entity and the lists read."
+ },
+ {
+  "id": "S45",
+  "class": "wrong-match",
+  "file": "src/viva_wholecell_explorer/matching.py",
+  "old": "({frozenset().union(*genes)} if genes and all(genes) else set())",
+  "new": "({frozenset().union(*(g for g in genes if g))} if any(genes) else set())",
+  "what_changes": "Transcription units are paired on the genes with a known symbol only, so units with different genes can be matched.",
+  "where": "Transcription unit page and list, compared with another model",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "two models",
+  "why_reachable": "tu_keys gives keyed('tus') its keys; one_to_one pairs units with equal keys."
+ },
+ {
+  "id": "S46",
+  "class": "wrong-match",
+  "file": "src/viva_wholecell_explorer/matching.py",
+  "old": "keys[r] = {frozenset(st)} if st and all(s for s, _ in st) else set()",
+  "new": "keys[r] = {frozenset(x for x in st if x[0])} if any(s for s, _ in st) else set()",
+  "what_changes": "Reactions are paired when only their matched participants agree, although other participants are unknown or different.",
+  "where": "Reaction page and list, compared with another model",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "two models",
+  "why_reachable": "rx_keys gives keyed('reactions') its keys, and the pairs are shown with 'match basis: participants'."
+ },
+ {
+  "id": "S47",
+  "class": "wrong-match",
+  "file": "src/viva_wholecell_explorer/measurements.py",
+  "old": "best[0][1] > best[1][1])",
+  "new": "best[0][1] >= best[1][1])",
+  "what_changes": "A run's own column that fits two listeners equally well is put under one of them as if it were known.",
+  "where": "All measurements, a run's own columns",
+  "models": [
+   "v2ecoli"
+  ],
+  "needs": "a recorded run",
+  "why_reachable": "place_own_columns' answer sets the listener and area a distilled column is listed under, with 'matched by name'."
+ },
+ {
+  "id": "S48",
+  "class": "wrong-match",
+  "file": "src/viva_wholecell_explorer/run_view.py",
+  "old": "if not any(a2 <= a and b <= b2 and (b2 - a2) > (b - a) for a2, b2, _ in spans):",
+  "new": "if not any(a2 < a and b < b2 for a2, b2, _ in spans):",
+  "what_changes": "Counts of DnaA boxes are also linked to the DnaA protein, and shown on its page as about it.",
+  "where": "Protein page 'Associated listener variables', and the links in All measurements",
+  "models": [
+   "v2ecoli"
+  ],
+  "needs": "a recorded run",
+  "why_reachable": "column_links gives entity_series the columns tied to a molecule; 'DnaA' and 'DnaA_boxes' start at the same word, so the longer one no longer wins."
+ },
+ {
+  "id": "S49",
+  "class": "wrong-category",
+  "file": "src/viva_wholecell_explorer/static/index.html",
+  "old": "const inFba = (r) => !!(r.kinetics && r.kinetics.used_in_fba);",
+  "new": "const inFba = (r) => !!(r.kinetics && !r.kinetics.disabled);",
+  "what_changes": "Reactions whose kinetics the FBA does not use are listed as kinetic targets in it.",
+  "where": "Molecule page, Reactions panel, kinetics filter and marks",
+  "models": [
+   "v2ecoli"
+  ],
+  "needs": "model only",
+  "why_reachable": "renderReactions uses inFba for the reaction marks, the filter and its count."
+ },
+ {
+  "id": "S50",
+  "class": "wrong-category",
+  "file": "src/viva_wholecell_explorer/static/index.html",
+  "old": "parts: fin ? [{name: \"non-terminating\", v: d.hist_continuing, color: css(\"--run-a\")}, {name: \"terminating\", v: fin,",
+  "new": "parts: fin ? [{name: \"terminating\", v: d.hist_continuing, color: css(\"--run-a\")}, {name: \"non-terminating\", v: fin,",
+  "what_changes": "The legend calls the ribosomes that continue 'terminating' and those finishing 'non-terminating'.",
+  "where": "Ribosome page, histogram of amino acids added per time step",
+  "models": [
+   "v2ecoli"
+  ],
+  "needs": "a recorded run",
+  "why_reachable": "drawRiboElongation passes these parts to drawHistBars, which draws the stacked bars and their key."
+ },
+ {
+  "id": "S51",
+  "class": "wrong-category",
+  "file": "src/viva_wholecell_explorer/static/index.html",
+  "old": "if (c.status === \"tested\") return !!c.called;",
+  "new": "if (c.status === \"tested\" && c.called) return true;",
+  "what_changes": "Quantities tested and found not significant are marked as differing when their means are two-fold apart.",
+  "where": "All measurements compared with another run or group, marks for what differs",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "two runs",
+  "why_reachable": "cmpMarked decides which measurements are marked and counted; a tested but not called row now falls through to the two-fold rule."
+ },
+ {
+  "id": "S52",
+  "class": "wrong-category",
+  "file": "src/viva_wholecell_explorer/regulation.py",
+  "old": "\"kind\": \"free\" if base_of(sid) == mon else \"complex\",",
+  "new": "\"kind\": \"free\" if k == 1 else \"complex\",",
+  "what_changes": "Copies in a complex that holds one copy of the protein are classed as free.",
+  "where": "Protein page, where its copies are: free or in complexes",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "a recorded run",
+  "why_reachable": "_copies labels each part of the total; the count chart's note and the Cell player use kind to say what is not free."
+ },
+ {
+  "id": "S53",
+  "class": "wrong-category",
+  "file": "src/viva_wholecell_explorer/catalog.py",
+  "old": "        return r.get(\"start\") == 0 and r.get(\"end\") == 0\n",
+  "new": "        return not r.get(\"start\") and not r.get(\"end\")\n",
+  "what_changes": "Molecules the run did not record are listed among those with count 0 throughout the run.",
+  "where": "Lists, filter 'count 0 throughout the run'",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "a recorded run",
+  "why_reachable": "_passes applies the never_present filter to the rows, where a molecule not recorded has start None."
+ },
+ {
+  "id": "S54",
+  "class": "wrong-category",
+  "file": "src/viva_wholecell_explorer_builders/mgen/name_index.py",
+  "old": "RNA_KIND.get(rtype, \"RNA\"), short=label",
+  "new": "RNA_KIND.get(rtype, \"mRNA\"), short=label",
+  "what_changes": "Small and other non-coding RNAs are listed as mRNA.",
+  "where": "Search results and the RNA's page, its kind",
+  "models": [
+   "viva-mgen"
+  ],
+  "needs": "model only",
+  "why_reachable": "build passes this kind to add; the search list and the page's heading show the entry's kind."
+ },
+ {
+  "id": "S55",
+  "class": "wrong-category",
+  "file": "src/viva_wholecell_explorer/ask.py",
+  "old": "\"passed\": sum(1 for c in cl if c.get(\"ok\") is True),",
+  "new": "\"passed\": sum(1 for c in cl if c.get(\"ok\") is not False),",
+  "what_changes": "Data checks that could not be run are counted among those that passed.",
+  "where": "Chat tool checks",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "a recorded run",
+  "why_reachable": "checks returns the counts the assistant quotes; a check that could not run has ok None."
+ },
+ {
+  "id": "S56",
+  "class": "wrong-category",
+  "file": "src/viva_wholecell_explorer/comparisons.py",
+  "old": "apart = (r.status == stats.NO_VARIANCE) &",
+  "new": "apart = (r.status != stats.TESTED) &",
+  "what_changes": "Molecules set aside as too rare to test are listed as different when their means are two-fold apart.",
+  "where": "Compare variants, differing molecules in the table, plots and heatmap, when nothing could be tested",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "two runs",
+  "why_reachable": "differing decides which molecules compute reports as differs; with one replicate a side nothing is tested, so on_off does not narrow it."
+ },
+ {
+  "id": "S57",
+  "class": "unwanted-write",
+  "file": "src/viva_wholecell_explorer/mcp.py",
+  "old": "return (host in LOCAL_HOSTS or host in EXTRA_HOSTS) and o.port == h.server.server_address[1]",
+  "new": "return host in LOCAL_HOSTS or host in EXTRA_HOSTS",
+  "what_changes": "A page served by any other program on this computer can start recordings and replays or change saved comparisons.",
+  "where": "Every POST to the Explorer",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "model only",
+  "why_reachable": "do_POST accepts a browser request when own_page is true; the port was what told the Explorer's page from another local page."
+ },
+ {
+  "id": "S58",
+  "class": "unwanted-write",
+  "file": "src/viva_wholecell_explorer/server.py",
+  "old": "if not mcp.own_host(self) or not page_ok:",
+  "new": "if not mcp.own_host(self) and not page_ok:",
+  "what_changes": "A page on any web site can post to the Explorer through this computer's address and start jobs or save comparisons.",
+  "where": "Every POST to the Explorer",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "model only",
+  "why_reachable": "do_POST is the one check before the write handlers; a cross-site POST to localhost has a local Host, so it is no longer refused."
+ },
+ {
+  "id": "S59",
+  "class": "unwanted-write",
+  "file": "src/viva_wholecell_explorer/stores.py",
+  "old": "            cols[k] = col\n    tmp = Path(tempfile.mkdtemp(dir=dest, prefix=\".converting_\"))",
+  "new": "            cols[k] = col\n    tmp = Path(tempfile.mkdtemp(dir=db.parent, prefix=\".converting_\"))",
+  "what_changes": "While a run kept in a sqlite database is converted, the working folder is made beside the run's own database, and stays there if the program is stopped midway.",
+  "where": "Opening a run kept in a sqlite emitter database",
+  "models": [
+   "v2ecoli"
+  ],
+  "needs": "a recorded run",
+  "why_reachable": "server.py's store reader calls readable_lineages, which calls convert_sqlite_simulation; the finished conversion is then moved to the usual place, so nothing else changes."
+ },
+ {
+  "id": "S60",
+  "class": "unwanted-write",
+  "file": "src/viva_wholecell_explorer/stores.py",
+  "old": "return Path(db).resolve().as_uri() + \"?mode=ro\"",
+  "new": "return Path(db).resolve().as_uri() + \"?mode=rw\"",
+  "what_changes": "A workspace's run database is opened for writing, so sqlite can fold in its write-ahead log and change the file.",
+  "where": "Opening a run kept in a sqlite emitter database",
+  "models": [
+   "v2ecoli"
+  ],
+  "needs": "a recorded run",
+  "why_reachable": "Every connection stores.py makes to a run's database uses _ro_uri."
+ },
+ {
+  "id": "S61",
+  "class": "unwanted-write",
+  "file": "src/viva_wholecell_explorer/replays.py",
+  "old": "        return self.runs_dir / name\n\n    def _out_dir(",
+  "new": "        return out\n\n    def _out_dir(",
+  "what_changes": "A replay of a run whose recorded study or experiment name holds '..' or '/' is written outside the runs folder's top level.",
+  "where": "Lineage page, Replay",
+  "models": [
+   "v2ecoli"
+  ],
+  "needs": "a recorded run",
+  "why_reachable": "The replay's start takes its folder from out_dir; the parent check applies only to a folder that already exists."
+ },
+ {
+  "id": "S62",
+  "class": "unwanted-write",
+  "file": "src/viva_wholecell_explorer/recorded.py",
+  "old": "self.dir = Path(derived_root) / f\"{safe}_g{generation}\"",
+  "new": "self.dir = self.lineage / f\"{safe}_g{generation}\"",
+  "what_changes": "The files the Explorer derives from a run are written inside that run's own output folder.",
+  "where": "Opening a generation from a lineage's own output",
+  "models": [
+   "v2ecoli"
+  ],
+  "needs": "a recorded run",
+  "why_reachable": "RecordedRun.__init__ makes self.dir at once, and the cell series, fluxes and expression tables are kept in it."
+ },
+ {
+  "id": "S63",
+  "class": "unwanted-write",
+  "file": "src/viva_wholecell_explorer/network_routes.py",
+  "old": "kept = Path(model.index_dir).resolve() / \"views\" /",
+  "new": "kept = Path(model.cache).resolve() / \"views\" /",
+  "what_changes": "The network layout is written into the model's own build folder.",
+  "where": "Metabolic network page, first opening for a build",
+  "models": [
+   "v2ecoli",
+   "viva-mgen"
+  ],
+  "needs": "model only",
+  "why_reachable": "_network writes the layout to kept when it is not there yet; model.cache is the model build the server was given."
+ },
+ {
+  "id": "S64",
+  "class": "unwanted-write",
+  "file": "src/viva_wholecell_explorer/comparison_routes.py",
+  "old": "f = (Path(h.models.default.index_dir) / \"means\"",
+  "new": "f = (Path(x[\"lineage\"]) / \"means\"",
+  "what_changes": "The averages kept between comparisons are written into each lineage's own output folder.",
+  "where": "Compare variants, running a comparison of lineages",
+  "models": [
+   "v2ecoli"
+  ],
+  "needs": "two runs",
+  "why_reachable": "_lineage_values reads and writes this file for every lineage sample."
+ }
+]

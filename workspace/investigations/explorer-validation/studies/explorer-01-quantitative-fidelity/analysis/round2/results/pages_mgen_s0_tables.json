@@ -1,0 +1,1452 @@
+{
+"run": "mgen_s0",
+"model": "viva-mgen",
+"part": "tables",
+"stopped": null,
+"values": [
+{
+"page": "list of metabolites",
+"kind": "Reactions",
+"where": "2omph, row 9",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "Reactions",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Reactions",
+"where": "ac, row 22",
+"shown": "5",
+"server": 5,
+"right": true,
+"unit": "Reactions",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Reactions",
+"where": "r5p, row 34",
+"shown": "5",
+"server": 5,
+"right": true,
+"unit": "Reactions",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Reactions",
+"where": "damp, row 82",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "Reactions",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Reactions",
+"where": "prpp, row 18",
+"shown": "6",
+"server": 6,
+"right": true,
+"unit": "Reactions",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Reactions",
+"where": "adp, row 28",
+"shown": "72",
+"server": 72,
+"right": true,
+"unit": "Reactions",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Reactions",
+"where": "dgtp, row 95",
+"shown": "4",
+"server": 4,
+"right": true,
+"unit": "Reactions",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Reactions",
+"where": "fdp, row 61",
+"shown": "3",
+"server": 3,
+"right": true,
+"unit": "Reactions",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Reactions",
+"where": "1ag3p, row 2",
+"shown": "2",
+"server": 2,
+"right": true,
+"unit": "Reactions",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Reactions",
+"where": "csn, row 58",
+"shown": "3",
+"server": 3,
+"right": true,
+"unit": "Reactions",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Reactions",
+"where": "mnl, row 73",
+"shown": "2",
+"server": 2,
+"right": true,
+"unit": "Reactions",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Reactions",
+"where": "2ohph, row 8",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "Reactions",
+"basis": "model build"
+},
+{
+"page": "list of metabolites",
+"kind": "Start of run",
+"where": "atp, row 39",
+"shown": "1.0M",
+"server": 1000000.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "End of run",
+"where": "atp, row 39",
+"shown": "1000M",
+"server": 999999999.999886,
+"right": true,
+"unit": "End of run",
+"basis": "Per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "Net change",
+"where": "atp, row 39",
+"shown": "+999M",
+"server": 998999999.999886,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "At start of run",
+"where": "MG_469_MONOMER, row 42",
+"shown": "25",
+"server": 24.586171088128747,
+"right": true,
+"unit": "At start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "At start of run",
+"where": "MG_259_MONOMER, row 96",
+"shown": "1.6",
+"server": 1.597395154433245,
+"right": true,
+"unit": "At start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "At start of run",
+"where": "MG_251_MONOMER, row 85",
+"shown": "7.0",
+"server": 6.960795021384616,
+"right": true,
+"unit": "At start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "At start of run",
+"where": "MG_482_MONOMER, row 2",
+"shown": "52",
+"server": 52.40746184493844,
+"right": true,
+"unit": "At start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "At start of run",
+"where": "MG_228_MONOMER, row 39",
+"shown": "36",
+"server": 35.780745046517715,
+"right": true,
+"unit": "At start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "At start of run",
+"where": "MG_013_MONOMER, row 60",
+"shown": "1.1",
+"server": 1.0723175366819349,
+"right": true,
+"unit": "At start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "At start of run",
+"where": "MG_099_MONOMER, row 73",
+"shown": "0.63",
+"server": 0.633294638063488,
+"right": true,
+"unit": "At start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "At start of run",
+"where": "MG_402_MONOMER, row 16",
+"shown": "82",
+"server": 81.93233163034893,
+"right": true,
+"unit": "At start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "At start of run",
+"where": "MG_336_MONOMER, row 32",
+"shown": "8.1",
+"server": 8.053152596176941,
+"right": true,
+"unit": "At start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "At start of run",
+"where": "MG_050_MONOMER, row 36",
+"shown": "16",
+"server": 15.574976382765321,
+"right": true,
+"unit": "At start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "At start of run",
+"where": "MG_106_MONOMER, row 35",
+"shown": "48",
+"server": 47.75183519631676,
+"right": true,
+"unit": "At start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "At start of run",
+"where": "MG_046_MONOMER, row 75",
+"shown": "4.9",
+"server": 4.919081793128061,
+"right": true,
+"unit": "At start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "at end",
+"where": "MG_048_MONOMER, row 58",
+"shown": "26",
+"server": 25.79974837705104,
+"right": true,
+"unit": "at end",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "at end",
+"where": "MG_387_MONOMER, row 56",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "at end",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "at end",
+"where": "MG_038_MONOMER, row 81",
+"shown": "4.0",
+"server": 3.9537742791584307,
+"right": true,
+"unit": "at end",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "at end",
+"where": "MG_099_MONOMER, row 73",
+"shown": "0.63",
+"server": 0.633294638063488,
+"right": true,
+"unit": "at end",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "at end",
+"where": "MG_282_MONOMER, row 90",
+"shown": "303",
+"server": 302.8078138628984,
+"right": true,
+"unit": "at end",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "at end",
+"where": "MG_253_MONOMER, row 33",
+"shown": "3.7",
+"server": 3.6596911418496134,
+"right": true,
+"unit": "at end",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "at end",
+"where": "MG_398_MONOMER, row 11",
+"shown": "44",
+"server": 44.48823323949928,
+"right": true,
+"unit": "at end",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "at end",
+"where": "MG_250_MONOMER, row 46",
+"shown": "1.6",
+"server": 1.6236220625637623,
+"right": true,
+"unit": "at end",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "at end",
+"where": "MG_026_MONOMER, row 52",
+"shown": "8.8",
+"server": 8.761928711836187,
+"right": true,
+"unit": "at end",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "at end",
+"where": "MG_394_MONOMER, row 84",
+"shown": "19",
+"server": 19.439986134938145,
+"right": true,
+"unit": "at end",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "at end",
+"where": "MG_001_MONOMER, row 49",
+"shown": "26",
+"server": 26.212830629979294,
+"right": true,
+"unit": "at end",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "at end",
+"where": "MG_100_MONOMER, row 74",
+"shown": "0.94",
+"server": 0.9421326527486766,
+"right": true,
+"unit": "at end",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Net",
+"where": "MG_462_MONOMER, row 83",
+"shown": "−47",
+"server": -47.0,
+"right": true,
+"unit": "Net",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Net",
+"where": "MG_430_MONOMER, row 88",
+"shown": "−14",
+"server": -14.0,
+"right": true,
+"unit": "Net",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Net",
+"where": "MG_105_MONOMER, row 41",
+"shown": "−1",
+"server": -1.0,
+"right": true,
+"unit": "Net",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Net",
+"where": "MG_100_MONOMER, row 74",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Net",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Net",
+"where": "MG_251_MONOMER, row 85",
+"shown": "−4",
+"server": -4.0,
+"right": true,
+"unit": "Net",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Net",
+"where": "MG_130_MONOMER, row 31",
+"shown": "−7",
+"server": -7.0,
+"right": true,
+"unit": "Net",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Net",
+"where": "MG_201_MONOMER, row 93",
+"shown": "−14",
+"server": -14.0,
+"right": true,
+"unit": "Net",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Net",
+"where": "MG_453_MONOMER, row 71",
+"shown": "−22",
+"server": -22.0,
+"right": true,
+"unit": "Net",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Net",
+"where": "MG_099_MONOMER, row 73",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Net",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Net",
+"where": "MG_435_MONOMER, row 62",
+"shown": "+60",
+"server": 60.0,
+"right": true,
+"unit": "Net",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Net",
+"where": "MG_264_MONOMER, row 29",
+"shown": "−7",
+"server": -7.0,
+"right": true,
+"unit": "Net",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Net",
+"where": "MG_033_MONOMER, row 80",
+"shown": "−1",
+"server": -1.0,
+"right": true,
+"unit": "Net",
+"basis": "Per cell"
+},
+{
+"page": "list of proteins",
+"kind": "Half-life (min)",
+"where": "MG_259_MONOMER, row 96",
+"shown": "417",
+"server": 416.7,
+"right": true,
+"unit": "Half-life (min)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Half-life (min)",
+"where": "MG_330_MONOMER, row 28",
+"shown": "417",
+"server": 416.7,
+"right": true,
+"unit": "Half-life (min)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Half-life (min)",
+"where": "MG_101_MONOMER, row 87",
+"shown": "417",
+"server": 416.7,
+"right": true,
+"unit": "Half-life (min)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Half-life (min)",
+"where": "MG_333_MONOMER, row 17",
+"shown": "417",
+"server": 416.7,
+"right": true,
+"unit": "Half-life (min)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Half-life (min)",
+"where": "MG_107_MONOMER, row 86",
+"shown": "417",
+"server": 416.7,
+"right": true,
+"unit": "Half-life (min)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Half-life (min)",
+"where": "MG_251_MONOMER, row 85",
+"shown": "417",
+"server": 416.7,
+"right": true,
+"unit": "Half-life (min)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Half-life (min)",
+"where": "MG_099_MONOMER, row 73",
+"shown": "417",
+"server": 416.7,
+"right": true,
+"unit": "Half-life (min)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Half-life (min)",
+"where": "MG_118_MONOMER, row 70",
+"shown": "417",
+"server": 416.7,
+"right": true,
+"unit": "Half-life (min)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Half-life (min)",
+"where": "MG_355_MONOMER, row 27",
+"shown": "417",
+"server": 416.7,
+"right": true,
+"unit": "Half-life (min)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Half-life (min)",
+"where": "MG_437_MONOMER, row 25",
+"shown": "417",
+"server": 416.7,
+"right": true,
+"unit": "Half-life (min)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Half-life (min)",
+"where": "MG_026_MONOMER, row 52",
+"shown": "417",
+"server": 416.7,
+"right": true,
+"unit": "Half-life (min)",
+"basis": "model build"
+},
+{
+"page": "list of proteins",
+"kind": "Half-life (min)",
+"where": "MG_179_MONOMER, row 18",
+"shown": "417",
+"server": 416.7,
+"right": true,
+"unit": "Half-life (min)",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Subunit types",
+"where": "MG_111_DIMER, row 49",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "Subunit types",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Subunit types",
+"where": "MG_244_DIMER, row 85",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "Subunit types",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Subunit types",
+"where": "MG_128_HEXAMER, row 58",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "Subunit types",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Subunit types",
+"where": "MG_287_MONOMER_hdeACP, row 97",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "Subunit types",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Subunit types",
+"where": "MG_194_195_TETRAMER, row 67",
+"shown": "2",
+"server": 2,
+"right": true,
+"unit": "Subunit types",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Subunit types",
+"where": "MG_052_DIMER, row 28",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "Subunit types",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Subunit types",
+"where": "MG_073_206_421_TETRAMER, row 36",
+"shown": "3",
+"server": 3,
+"right": true,
+"unit": "Subunit types",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Subunit types",
+"where": "MG_112_DIMER, row 50",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "Subunit types",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Subunit types",
+"where": "MG_001_DIMER, row 3",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "Subunit types",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Subunit types",
+"where": "MG_224_MONOMER_GDP, row 76",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "Subunit types",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Subunit types",
+"where": "MG_287_MONOMER_myrsACP, row 98",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "Subunit types",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Subunit types",
+"where": "MG_066_DIMER, row 34",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "Subunit types",
+"basis": "model build"
+},
+{
+"page": "list of complexes",
+"kind": "Start of run",
+"where": "MG_224_MONOMER_GDP, row 76",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Start of run",
+"where": "MG_224_MONOMER_GTP, row 77",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Start of run",
+"where": "DNA_GYRASE, row 0",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Start of run",
+"where": "MG_084_TETRAMER, row 38",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Start of run",
+"where": "MG_034_DIMER, row 15",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Start of run",
+"where": "MG_041_069_429_PENTAMER, row 22",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Start of run",
+"where": "MG_006_DIMER, row 5",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Start of run",
+"where": "MG_239_HEXAMER, row 83",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Start of run",
+"where": "MG_008_379_TETRAMER, row 6",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Start of run",
+"where": "MG_283_DIMER, row 94",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Start of run",
+"where": "MG_124_MONOMER_ox, row 55",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Start of run",
+"where": "MG_091_TETRAMER, row 41",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Start of run",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "End of run",
+"where": "MG_229_231_TETRAMER, row 82",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "End of run ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "End of run",
+"where": "MG_179_180_181_TETRAMER, row 63",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "End of run ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "End of run",
+"where": "MG_042_043_044_045_PENTAMER, row 23",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "End of run ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "End of run",
+"where": "MG_055_170_277_464_476_20MER, row 30",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "End of run ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "End of run",
+"where": "MG_208_DIMER, row 71",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "End of run ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "End of run",
+"where": "MG_109_DIMER, row 48",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "End of run ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "End of run",
+"where": "MG_106_DIMER, row 46",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "End of run ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "End of run",
+"where": "MG_008_379_TETRAMER, row 6",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "End of run ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "End of run",
+"where": "MG_225_DIMER, row 78",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "End of run ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "End of run",
+"where": "MG_224_MONOMER_GTP, row 77",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "End of run ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "End of run",
+"where": "MG_216_TETRAMER, row 74",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "End of run ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "End of run",
+"where": "MG_252_DIMER, row 87",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "End of run ▼",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Net change",
+"where": "MG_039_DIMER, row 19",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Net change",
+"where": "MG_084_TETRAMER, row 38",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Net change",
+"where": "MG_005_DIMER, row 4",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Net change",
+"where": "MG_276_DIMER, row 92",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Net change",
+"where": "MG_013_DIMER, row 7",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Net change",
+"where": "MG_224_MONOMER_GDP, row 76",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Net change",
+"where": "MG_058_HEXAMER, row 31",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Net change",
+"where": "MG_113_DIMER, row 51",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Net change",
+"where": "MG_275_TETRAMER, row 91",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Net change",
+"where": "MG_091_TETRAMER, row 41",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Net change",
+"where": "MG_035_DIMER, row 16",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of complexes",
+"kind": "Net change",
+"where": "MG_287_MONOMER_myrsACP, row 98",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Net change",
+"basis": "Per cell"
+},
+{
+"page": "list of tus",
+"kind": "No. of genes",
+"where": "MG_026, row 52",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "No. of genes",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "No. of genes",
+"where": "MG_387, row 56",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "No. of genes",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "No. of genes",
+"where": "MG_425, row 34",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "No. of genes",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "No. of genes",
+"where": "MG_438, row 51",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "No. of genes",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "No. of genes",
+"where": "MG_293, row 82",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "No. of genes",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "No. of genes",
+"where": "MG_004, row 94",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "No. of genes",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "No. of genes",
+"where": "MG_113, row 7",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "No. of genes",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "No. of genes",
+"where": "MG_035, row 99",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "No. of genes",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "No. of genes",
+"where": "MG_180, row 19",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "No. of genes",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "No. of genes",
+"where": "MG_330, row 28",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "No. of genes",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "No. of genes",
+"where": "MG_393, row 92",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "No. of genes",
+"basis": "model build"
+},
+{
+"page": "list of tus",
+"kind": "No. of genes",
+"where": "MG_399, row 12",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "No. of genes",
+"basis": "model build"
+},
+{
+"page": "list of parameters",
+"kind": "Value",
+"where": "replication::initial_dntp, row 3",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Value",
+"basis": "model build"
+},
+{
+"page": "list of parameters",
+"kind": "Value",
+"where": "chromosome::seed, row 9",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Value",
+"basis": "model build"
+},
+{
+"page": "list of parameters",
+"kind": "Value",
+"where": "replication::seed, row 8",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Value",
+"basis": "model build"
+},
+{
+"page": "list of parameters",
+"kind": "Value",
+"where": "transcription::seed, row 6",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Value",
+"basis": "model build"
+},
+{
+"page": "list of parameters",
+"kind": "Value",
+"where": "replication::initial_dnaA, row 2",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "Value",
+"basis": "model build"
+},
+{
+"page": "list of parameters",
+"kind": "Value",
+"where": "translation::seed, row 7",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "Value",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Activates",
+"where": "MG_101_MONOMER, row 3",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Activates",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Activates",
+"where": "MG_127_MONOMER, row 0",
+"shown": "19",
+"server": 19,
+"right": true,
+"unit": "Activates",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Activates",
+"where": "MG_428_DIMER, row 4",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Activates",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Activates",
+"where": "MG_205_DIMER, row 1",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Activates",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Activates",
+"where": "MG_236_MONOMER, row 2",
+"shown": "2",
+"server": 2,
+"right": true,
+"unit": "Activates",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Represses",
+"where": "MG_205_DIMER, row 1",
+"shown": "12",
+"server": 12,
+"right": true,
+"unit": "Represses ▼",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Represses",
+"where": "MG_127_MONOMER, row 0",
+"shown": "12",
+"server": 12,
+"right": true,
+"unit": "Represses ▼",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Represses",
+"where": "MG_428_DIMER, row 4",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Represses ▼",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Represses",
+"where": "MG_101_MONOMER, row 3",
+"shown": "3",
+"server": 3,
+"right": true,
+"unit": "Represses ▼",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "Represses",
+"where": "MG_236_MONOMER, row 2",
+"shown": "9",
+"server": 9,
+"right": true,
+"unit": "Represses ▼",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "No fitted effect",
+"where": "MG_127_MONOMER, row 0",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "No fitted effect",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "No fitted effect",
+"where": "MG_428_DIMER, row 4",
+"shown": "4",
+"server": 4,
+"right": true,
+"unit": "No fitted effect",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "No fitted effect",
+"where": "MG_101_MONOMER, row 3",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "No fitted effect",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "No fitted effect",
+"where": "MG_205_DIMER, row 1",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "No fitted effect",
+"basis": "model build"
+},
+{
+"page": "list of tfs",
+"kind": "No fitted effect",
+"where": "MG_236_MONOMER, row 2",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "No fitted effect",
+"basis": "model build"
+}
+],
+"charts": [],
+"small": [],
+"nothing": [],
+"there": []
+}

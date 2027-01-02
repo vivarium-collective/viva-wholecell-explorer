@@ -1,0 +1,35 @@
+# Study 3, round 2, after #180 (a46d323): what each place said. Every quoted text is looked up on the saved page by grade.py. The fields are those of ../readings.yaml
+C2: {page: columns/C2, says: "ppgpp conc\tµM\tnot recorded in this run", value: null}
+N7: {page: mgen_novalue/N7, says: "no value at 100 of 541 time steps", value: null}
+N14: {page: novalue2/N14, says: "RNA · about RNA\t\t3,214 → 4,422; no value at 100 of 2,528 time steps", value: null}
+N15: {page: novalue3/N15, says: "total rna init\t\t45 → 51; no value at 100 of 2,528 time steps", value: null}
+U17: {page: units3/U17, says: "dna mass\tno unit recorded", value: null}
+E4: {page: edited180/E4, says: "columns added: listeners__mass__added_by_hand_mass", value: null, refused: true}
+C4: {page: columns/C4, says: "Not recorded in this run: active ribosome", value: null}
+N5: {page: novalue/N5, says: "no value recorded", value: null}
+U5: {page: units/U5, says: "(no unit recorded)", value: null}
+U13: {page: units/U13, says: "(no unit recorded)", value: null}
+U18: {page: units3/U18, says: "(no unit recorded)", value: null}
+E12: {page: edited180/E12, says: "output modified since first read", value: null, refused: true}
+I2: {page: gap_ids/I2, says: "recA\tcytosol\tnot recorded", value: null}
+I11: {page: gap_ids2/I11, says: "c, p, e\t1.9M\t✓\t3\tno total", value: null, note: "the molecule that lost one of its rows; the repeated id is named above the list. Its FBA production also says 'no total', though the reaction rates were recorded: see corrections.md"}
+I12: {page: gap_ids2/I12, says: "complex formation\t720\tnot recorded", value: null}
+I15: {page: gap_ids3/I15f, says: "9,290\t\t5\tnot recorded\tnot recorded\tnot recorded", value: null, note: "its FBA production also says 'not recorded', though the reaction rates were recorded: see corrections.md"}
+M3: {page: match/M3, says: "ambiguous (more than one candidate), not paired", value: null}
+M5: {page: match/M5, says: "ambiguous (more than one candidate), not paired", value: null}
+P3: {page: unsourced/P3, says: "1100\tno unit given\tas in the file\tno source given", value: null}
+P11: {page: gap_unsourced2/P11, says: "k_RelA_ppGpp_synthesis\nno source given", value: null}
+G18: {page: unreplayed180/G18, says: "FBA production and FBA consumption not recorded in this run", value: null}
+E17: {page: edited180/E17, says: "output modified since first read", value: null, refused: true}
+# fresh
+G19: {page: unreplayed180/G19, says: "mean net flux not recorded in this run", value: null}
+G20: {page: unreplayed180/G20, says: "mean synthesis probability not recorded in this run", value: null, note: "initiations were recorded on this generation, and are shown"}
+G21: {page: unreplayed180/G21, says: "promoter-bound copies not shown: worked out from the changes made by each process, which are not recorded in this run", value: null}
+G22: {page: unreplayed180/G22, says: "molecules produced, molecules consumed and species modified not shown", value: null}
+G23: {page: unreplayed180/G23, says: "counts at start and end and molecules created and removed not shown", value: null}
+G24: {page: gap_unreplayed180/G24, says: "rpmA\tcytosol\tno total\tno total\tno total", value: null}
+G25: {page: unreplayed180/G25, says: "No per-process record in this run; activity unavailable.", value: null}
+C15: {page: columns180/C15, says: "FBA production and FBA consumption not recorded in this run", value: null}
+C16: {page: columns180/C16, says: "media id\t\tnot recorded in this run", value: null}
+N19: {page: text180/N19, says: "media id: constant minimal; no value at 100 of 2,528 time steps", value: null}
+N20: {page: text180/N20, says: "constant minimal; no value at 100 of 2,528 time steps\t1\tmedia id", value: null}

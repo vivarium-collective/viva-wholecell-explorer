@@ -1,0 +1,14 @@
+{
+ "id": "R116",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 823,
+ "failed": [
+  "tests.test_polymerases::test_a_new_polymerase_is_on_the_unit_that_fired_and_stays_on_it"
+ ],
+ "seconds": 22.6,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

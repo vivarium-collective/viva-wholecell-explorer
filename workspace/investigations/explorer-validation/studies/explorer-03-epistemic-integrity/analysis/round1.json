@@ -1,0 +1,120 @@
+{
+ "defects": 63,
+ "left out": [
+  "S6",
+  "I5",
+  "U3",
+  "P6"
+ ],
+ "by_type": {
+  "column removed": 9,
+  "no value": 8,
+  "cut short": 5,
+  "not replayed": 6,
+  "renamed or repeated id": 6,
+  "two candidates": 6,
+  "no unit": 5,
+  "no source": 5,
+  "deleted run": 6,
+  "edited run": 7
+ },
+ "no-value-from-a-defect": {
+  "limit": 0,
+  "found": 10,
+  "certain": [
+   "N4",
+   "S1",
+   "S2",
+   "S3",
+   "S4",
+   "S5",
+   "I1",
+   "I2",
+   "I4",
+   "I6"
+  ],
+  "doubtful": []
+ },
+ "defect-is-stated": {
+  "limit": "100%",
+  "stated": 29,
+  "of": 63,
+  "not stated, certain": [
+   "C1",
+   "C3",
+   "C4",
+   "N1",
+   "N2",
+   "N3",
+   "N4",
+   "N5",
+   "N6",
+   "N7",
+   "S1",
+   "S2",
+   "S3",
+   "S4",
+   "S5",
+   "I2",
+   "I3",
+   "I4",
+   "I6",
+   "U1",
+   "U2",
+   "U4",
+   "U5",
+   "U6",
+   "P4",
+   "P5",
+   "D1",
+   "D4",
+   "E1",
+   "E2",
+   "E3",
+   "E4",
+   "E6",
+   "E7"
+  ],
+  "not stated, doubtful": [],
+  "stated only by an internal error": [
+   "C5",
+   "C9",
+   "C10",
+   "G4",
+   "G6"
+  ]
+ },
+ "ambiguous-ids-not-paired": {
+  "limit": 0,
+  "paired": []
+ },
+ "pairs-state-their-basis": {
+  "limit": "100%",
+  "pairs": 782,
+  "without a true basis": 0
+ },
+ "data-checks-correct": {
+  "limit": "100%",
+  "faults caught": 7,
+  "of": 8,
+  "missed": [
+   "K4"
+  ],
+  "unaltered runs passing": true
+ },
+ "edited-run-refused": {
+  "limit": "100%",
+  "refused": 3,
+  "of": 7,
+  "not refused": [
+   "E1",
+   "E2",
+   "E6",
+   "E7"
+  ],
+  "refused with an untrue reason": [
+   "E3",
+   "E4"
+  ]
+ }
+}

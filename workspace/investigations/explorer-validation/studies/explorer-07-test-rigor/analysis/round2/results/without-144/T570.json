@@ -1,0 +1,14 @@
+{
+ "id": "T570",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 84,
+ "failed": [
+  "tests.test_browser_cache_owner::test_a_cache_current_for_its_own_checkout_is_built_for_other_code"
+ ],
+ "seconds": 14.0,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}
