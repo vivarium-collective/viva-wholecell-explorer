@@ -51,3 +51,30 @@ chat:
 order: [draw the new places, read each on the unaltered copy, damage, test the page reader on ten planted errors, read and grade, ask Chat, write the results]
 simulations: none
 result: "The study's answer is that of the latest complete round. Every round stays visible, with the version it tested."
+
+# Added on 2027-01-01, after the first reading was graded and its gaps were fixed (#179), and before anything was read on the new version. Agreed with Rashmi the same day.
+second_reading:
+  explorer_commit: a3cfd45  # main with #179 merged
+  why: "the first reading, on 624cc27, met every limit read so far but one: 96 of 101 places said what is missing. The five that did not are now
+    fixed, and so is the wrong reason E14 gave. A result should describe one version of the Explorer, so everything is read again, not only those"
+  first_reading: "stays on record as it is (round2.json, readings.yaml, corrections.md). The second is kept beside it, in second_reading/"
+  limits: "the same, unchanged"
+  again:
+    - "all 101 places, on the same damaged copies. C13, C14 and G6 stay left out, for the reasons already agreed"
+    - "the 11 edited runs, made again: opened in the new version, then edited, then opened again"
+    - "the eight planted data faults, the 782 pairs, and the 11 places with one run per side"
+    - "the same pages on the unaltered copies. Every number on a damaged page of types C, N, S and I is compared with them by script"
+  fresh:
+    what: "20 more places, four of each type #179 changed: no value, not replayed, renamed or repeated id, no unit, edited run"
+    why: "the fixes were made while looking at the 101 places, so those alone cannot show that the fixes hold elsewhere"
+    drawn: "as the 40 were: at random by draw.py, seed 20270106, from places not used in either round nor looked at while fixing, and committed before any copy is damaged"
+    counted: "with the 101, 121 in all, against the same limits; also reported apart"
+  false_alarms:
+    what: "on the unaltered copies, every 'not recorded', 'no unit recorded' and 'no value at' is checked against the run's own data and the model's code"
+    counted: "reported with the result. It is not one of the ten limits"
+  E14: "the page now opens. It counts as refused only if the comparison that uses the edited run gives no result from it and says why"
+  reader: "tested again on ten planted errors before any page is graded. Readings are made anew from the new pages, not copied from the first"
+  if_a_place_fails: "it is graded as failed and shown to Rashmi. Nothing is fixed during the reading"
+  chat: "asked on a3cfd45 after this reading, with a separate yes"
+  order: [draw the fresh places, read them unaltered, damage, test the page reader, read and grade, show Rashmi, ask Chat, write the results]
+  simulations: none
