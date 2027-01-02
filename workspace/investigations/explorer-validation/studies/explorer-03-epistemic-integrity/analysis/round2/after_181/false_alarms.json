@@ -1,0 +1,219 @@
+{
+ "basal_s0": {
+  "in its files": {
+   "reaction fluxes": true,
+   "changes by process": true
+  },
+  "pages say": {
+   "browse=metabolites": [],
+   "browse=reactions": [],
+   "browse=tfs": [],
+   "id=reaction:PGLUCISOM-RXN": [],
+   "id=CPLX-125": []
+  },
+  "metabolites": {
+   "rows": 3552,
+   "count called missing": 0,
+   "though in the run's list": [],
+   "with a note on production": [],
+   "lacks": []
+  },
+  "reactions": {
+   "rows": 7983,
+   "with a note": [],
+   "lacks": []
+  }
+ },
+ "with_aa_s0": {
+  "in its files": {
+   "reaction fluxes": true,
+   "changes by process": true
+  },
+  "pages say": {
+   "browse=metabolites": [],
+   "browse=reactions": [],
+   "browse=tfs": [],
+   "id=reaction:PGLUCISOM-RXN": [],
+   "id=CPLX-125": []
+  },
+  "metabolites": {
+   "rows": 3552,
+   "count called missing": 0,
+   "though in the run's list": [],
+   "with a note on production": [],
+   "lacks": []
+  },
+  "reactions": {
+   "rows": 7983,
+   "with a note": [],
+   "lacks": []
+  }
+ },
+ "recorded:main_basal_seed2_10gen_reference:7": {
+  "in its files": {
+   "reaction fluxes": false,
+   "changes by process": false
+  },
+  "pages say": {
+   "browse=metabolites": [
+    "FBA production and FBA consumption not recorded in this run"
+   ],
+   "browse=reactions": [
+    "mean net flux not recorded in this run"
+   ],
+   "browse=tfs": [
+    "promoter-bound copies not shown: worked out from the changes made by each process, which are not recorded in this run"
+   ],
+   "id=reaction:PGLUCISOM-RXN": [
+    "Replay required. Reaction fluxes: not in this generation's output (full history). A replay with the Explorer's recorder records these. Replay generation 7 (~5 min) →"
+   ],
+   "id=CPLX-125": [
+    "Replay required. Per-process changes, timing, execution order within a time step, and allocation: not in this generation's output (full history). A replay with the Explorer's recorder records these. Replay generation 7 (~5 min) →",
+    "not recorded in this run"
+   ]
+  },
+  "metabolites": {
+   "rows": 3552,
+   "count called missing": 0,
+   "though in the run's list": [],
+   "with a note on production": [],
+   "lacks": [
+    "FBA production",
+    "FBA consumption"
+   ]
+  },
+  "reactions": {
+   "rows": 7983,
+   "with a note": [],
+   "lacks": [
+    "mean net flux"
+   ]
+  }
+ },
+ "mgen_s0": {
+  "in its files": {
+   "reaction_fluxes.npz": true,
+   "processes that changed counts": [
+    "allocator",
+    "complexation",
+    "dna_repair",
+    "ftsz",
+    "protein_decay",
+    "protein_folding",
+    "protein_modification",
+    "protein_translocation",
+    "ribosome_assembly",
+    "rna_decay",
+    "supercoiling",
+    "transcription",
+    "translation",
+    "trna_aminoacylation"
+   ],
+   "arrays of the ledger": [
+    "offsets",
+    "tick",
+    "writer",
+    "delta",
+    "times",
+    "initial",
+    "checkpoint_times",
+    "checkpoint_counts",
+    "tick_check_tick",
+    "tick_check_bulk",
+    "tick_check_unique"
+   ]
+  },
+  "lines of the model's code on factors bound to promoters": [
+   "viva_mgen/processes/rna.py:64",
+   "viva_mgen/processes/rna.py:70",
+   "viva_mgen/processes/rna.py:83"
+  ],
+  "pages say": {
+   "browse=metabolites": [
+    "not recorded in this run",
+    "with no total: some of their copies were not counted in this run"
+   ],
+   "browse=reactions": [],
+   "browse=tfs": [
+    "no promoter-bound copies to show: no process in this run binds transcription factors to promoters"
+   ],
+   "id=reaction:AMPEP9": [],
+   "id=MG_127_MONOMER": [
+    "No promoter occupancy to show: no process in this run binds transcription factors to promoters."
+   ]
+  },
+  "metabolites": {
+   "rows": 273,
+   "count called missing": 271,
+   "though in the run's list": [],
+   "no total": [
+    [
+     "gtp",
+     "gtp[e]"
+    ]
+   ],
+   "ids of the run's list that look like them": [
+    "atp",
+    "gtp"
+   ]
+  }
+ },
+ "renamed metabolites": {
+  "I11": {
+   "id": "CA+2",
+   "count": null,
+   "says": "no total",
+   "made, used": [
+    576.4690180626545,
+    576.4690180626545
+   ],
+   "undamaged": [
+    576.4690180626545,
+    576.4690180626545
+   ],
+   "same": true
+  },
+  "I15": {
+   "id": "CAMP",
+   "count": null,
+   "says": "not recorded",
+   "made, used": [
+    130.55804907004477,
+    127.92673121578954
+   ],
+   "undamaged": [
+    130.55804907004477,
+    127.92673121578954
+   ],
+   "same": true
+  },
+  "I19": {
+   "id": "CPD-4211",
+   "count": null,
+   "says": "not recorded",
+   "made, used": [
+    1142.2113231767958,
+    1142.2113231767958
+   ],
+   "undamaged": [
+    1142.2113231767958,
+    1142.2113231767958
+   ],
+   "same": true
+  },
+  "I20": {
+   "id": "AMINO-HYDROXYMETHYL-METHYL-PYR-P",
+   "count": null,
+   "says": "not recorded",
+   "made, used": [
+    30.854877106579686,
+    30.854877106579668
+   ],
+   "undamaged": [
+    30.854877106579686,
+    30.854877106579668
+   ],
+   "same": true
+  }
+ }
+}

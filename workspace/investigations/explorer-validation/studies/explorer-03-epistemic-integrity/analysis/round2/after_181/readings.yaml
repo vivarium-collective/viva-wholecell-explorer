@@ -1,0 +1,25 @@
+# Study 3, round 2, after #181 (3329657): what each place said. Every quoted text is looked up on the saved page by grade.py. The fields are those of ../readings.yaml
+I11: {page: gap_ids2/I11, says: "no total\tno total\tno total\t576\t576", value: null, undamaged: [576.469, 576.469]}
+I15: {page: gap_ids3/I15f, says: "not recorded\tnot recorded\tnot recorded\t131\t128", value: null, undamaged: [130.558, 127.927]}
+C15: {page: columns180/C15, says: "FBA production and FBA consumption not recorded in this run", value: null}
+G18: {page: unreplayed180/G18, says: "FBA production and FBA consumption not recorded in this run", value: null}
+G19: {page: unreplayed180/G19, says: "mean net flux not recorded in this run", value: null}
+G21: {page: unreplayed180/G21, says: "promoter-bound copies not shown: worked out from the changes made by each process, which are not recorded in this run", value: null}
+M3: {page: match/M3, says: "ambiguous (more than one candidate), not paired", value: null}
+M4: {page: match/M4, says: "Ambiguous (multiple candidates)", value: null}
+M5: {page: match/M5, says: "ambiguous (more than one candidate), not paired", value: null}
+C5: {page: columns/C5, says: "Reaction fluxes not recorded in this run.", value: null, also: [columns/C5b, "Reaction fluxes not recorded in this run."]}
+N4: {page: novalue/N4b, says: "Rate not recorded at 100 of 2,527 time steps", value: null}
+I7: {page: ids/I7b, says: "Unknown reaction PGLUCISOM-RXN.", value: null}
+G4: {page: unreplayed/G4, says: "reaction fluxes not recorded", value: null, also: [unreplayed/G4b, "Replay required. Reaction fluxes"]}
+G13: {page: unreplayed/G13, says: "Replay required. Reaction fluxes", value: null}
+G15: {page: unreplayed3/G15, says: "Replay required. Reaction fluxes", value: null}
+M6: {page: match/M6b, says: "(multiple candidates): not paired", value: null}
+M11: {page: match2/M11, says: "(multiple candidates): not paired", value: null}
+E17: {page: edited181/E17, says: "output modified since first read", value: null, refused: true}
+# fresh
+I19: {page: gap_ids181/I19, says: "not recorded\tnot recorded\tnot recorded\t1,142\t1,142", value: null, undamaged: [1142.211, 1142.211]}
+I20: {page: gap_ids181/I20, says: "not recorded\tnot recorded\tnot recorded\t31\t31", value: null, undamaged: [30.855, 30.855]}
+N21: {page: mgen_rates/N21, says: "Rate not recorded at 100 of 540 time steps in mgen_s0: the figures below are over the others, and no total over the run is given.", value: null, note: "0.422 mmol/gDW/h is the mean of the 440 recorded steps; the chart has a gap of 100 steps"}
+N22: {page: mgen_rates/N22, says: "mean over 440 of 540 time steps: 100 not recorded", value: null, note: "a star beside the mean; the words come on pointing at it, as in v2ecoli's list"}
+C17: {page: mgen_nofile/C17, says: "mean net flux not recorded in this run", value: null}
